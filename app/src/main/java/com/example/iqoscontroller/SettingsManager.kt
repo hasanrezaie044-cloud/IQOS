@@ -3,6 +3,8 @@ package com.example.iqoscontroller
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Centralized settings including theme, accent, dashboard customization, animations, language.
@@ -11,6 +13,8 @@ import androidx.appcompat.app.AppCompatDelegate
 class SettingsManager(context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE)
+    private val _animationsEnabled = MutableStateFlow(prefs.getBoolean("animations_enabled", true))
+    val animationsEnabledFlow = _animationsEnabled.asStateFlow()
 
     enum class ThemeMode(val value: String, val labelFa: String) {
         SYSTEM("system", "سیستم"),
@@ -34,8 +38,11 @@ class SettingsManager(context: Context) {
         set(v) { prefs.edit().putString("accent_color", v.value).apply() }
 
     var animationsEnabled: Boolean
-        get() = prefs.getBoolean("animations_enabled", true)
-        set(v) { prefs.edit().putBoolean("animations_enabled", v).apply() }
+        get() = _animationsEnabled.value
+        set(v) {
+            prefs.edit().putBoolean("animations_enabled", v).apply()
+            _animationsEnabled.value = v
+        }
 
     var reduceMotion: Boolean
         get() = prefs.getBoolean("reduce_motion", false)

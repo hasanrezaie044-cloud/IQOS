@@ -36,6 +36,7 @@ fun ConnectionScreen(
     val snapshot by viewModel.snapshot.collectAsState()
     val state by viewModel.connectionState.collectAsState()
     val isConnected by viewModel.isConnected.collectAsState()
+    val animationsEnabled by viewModel.settings.animationsEnabledFlow.collectAsState()
     val isScanning = state == DeviceState.SCANNING || state == DeviceState.CONNECTING
 
     Column(
@@ -52,7 +53,11 @@ fun ConnectionScreen(
         // Visual scanning area
         PremiumCard {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ScanningAnimation(isScanning = isScanning, modifier = Modifier.padding(vertical = 8.dp))
+                ScanningAnimation(
+                    isScanning = isScanning,
+                    animationsEnabled = animationsEnabled,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = when(state){

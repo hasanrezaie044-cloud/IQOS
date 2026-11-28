@@ -8,7 +8,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Standardized thread-safe logger for BLE, USB, GATT, PROTOCOL, and CONNECTION events.
- * Retains an in-memory ring-buffer of log lines for real-time display in DebugActivity.
+ * Retains an in-memory ring-buffer for internal support and system logging.
  */
 object AppLogger {
 

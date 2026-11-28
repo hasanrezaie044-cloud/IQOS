@@ -1,5 +1,10 @@
 package com.example.iqoscontroller.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +44,7 @@ fun HomeScreen(
     val state by viewModel.connectionState.collectAsState()
     val isConnected by viewModel.isConnected.collectAsState()
     val stats by viewModel.usageStats.collectAsState()
+    val animationsEnabled by viewModel.settings.animationsEnabledFlow.collectAsState()
     val todayStr = rememberTodayJalali()
 
     Column(
@@ -46,7 +52,8 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(16.dp)
+            .then(if (animationsEnabled) Modifier.animateContentSize() else Modifier),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Top greeting
@@ -86,10 +93,24 @@ fun HomeScreen(
         }
 
         // Hero device illustration with status
-        DeviceHeroIllustration(
-            batteryPercent = snapshot.displayPercent(),
-            isConnected = isConnected
-        )
+        if (animationsEnabled) {
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(tween(420)) + slideInVertically(tween(420)) { it / 12 }
+            ) {
+                DeviceHeroIllustration(
+                    batteryPercent = snapshot.displayPercent(),
+                    isConnected = isConnected,
+                    animationsEnabled = true
+                )
+            }
+        } else {
+            DeviceHeroIllustration(
+                batteryPercent = snapshot.displayPercent(),
+                isConnected = isConnected,
+                animationsEnabled = false
+            )
+        }
 
         // Connection action
         if (!isConnected) {

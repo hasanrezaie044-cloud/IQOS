@@ -31,6 +31,7 @@ fun SettingsScreen(
 ) {
     val ctx = LocalContext.current
     val settings = viewModel.settings
+    val animationsEnabled by settings.animationsEnabledFlow.collectAsState()
     // SettingsManager has no direct notificationsEnabled? check actual API
     // Use prefs directly for background sync
 
@@ -182,9 +183,14 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("انیمیشن‌ها", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                var anim by remember { mutableStateOf(settings.animationsEnabled) }
-                Switch(checked = anim, onCheckedChange = { anim = it; settings.animationsEnabled = it })
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("حرکت‌های نرم", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text("انتقال صفحه و نمایش زنده", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = animationsEnabled,
+                    onCheckedChange = { settings.animationsEnabled = it }
+                )
             }
         }
 
@@ -192,7 +198,7 @@ fun SettingsScreen(
         PremiumCard {
             Text("درباره", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
-            Text("نسخه 5.2.0 (بیلد 13) — طراحی پریمیوم کامل، تقویم جلالی واقعی، حسگرهای زنده و تاریخچه هوشمند", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("نسخه 5.3.0 (بیلد 14) — رابط پریمیوم روان، حرکت‌های قابل‌کنترل و نمایش ساده‌تر وضعیت دستگاه", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             Text("شناسه برنامه: com.example.iqoscontroller", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("کافه‌بازار آماده • بدون حساب آنلاین • حریم خصوصی محترم", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

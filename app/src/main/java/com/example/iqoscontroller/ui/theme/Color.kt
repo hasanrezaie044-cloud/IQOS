@@ -2,7 +2,7 @@ package com.example.iqoscontroller.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Premium IQOS 5.2.0 Palette — graphite, silver, deep indigo, warm stone
+// Premium IQOS 5.3.0 Palette — graphite, silver, deep indigo, warm stone
 // Inspired by international product design, not neon
 
 // Core neutrals

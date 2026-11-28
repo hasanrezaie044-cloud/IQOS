@@ -27,6 +27,7 @@ fun SensorsScreen(
 ) {
     val snapshot by viewModel.snapshot.collectAsState()
     val isConnected by viewModel.isConnected.collectAsState()
+    val animationsEnabled by viewModel.settings.animationsEnabledFlow.collectAsState()
 
     Column(
         modifier = Modifier
@@ -70,12 +71,14 @@ fun SensorsScreen(
                 CircularBatteryGauge(
                     percent = snapshot.displayPercent(),
                     voltage = snapshot.batteryVolts()?.let { String.format(java.util.Locale.US, "%.2f V", it) },
-                    label = "شارژ باتری"
+                    label = "شارژ باتری",
+                    animationsEnabled = animationsEnabled
                 )
                 CircularBatteryGauge(
                     percent = snapshot.estimatedPercentFromVoltage,
                     voltage = snapshot.batteryMillivolts?.let { "$it mV" },
-                    label = "تخمین از ولتاژ"
+                    label = "تخمین از ولتاژ",
+                    animationsEnabled = animationsEnabled
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -150,17 +153,6 @@ fun SensorsScreen(
             SensorRow(label = "ژست هوشمند", value = boolFa(snapshot.smartGestureEnabled))
         }
 
-        // Protocol health — minimal, not debug heavy
-        PremiumCard {
-            Text("سلامت ارتباط", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(8.dp))
-            Text("فریم‌های دریافتی: ${snapshot.framesReceived} • رمزگشایی: ${snapshot.framesDecoded} • ناشناخته: ${snapshot.framesUnknown}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (snapshot.lastUpdatedAt != null) {
-                Spacer(Modifier.height(6.dp))
-                Text("آخرین بروزرسانی: ${formatTime(snapshot.lastUpdatedAt!!)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -179,7 +171,3 @@ private fun SensorRow(label: String, value: String) {
 }
 
 private fun boolFa(v: Boolean?): String = when(v){ true -> "روشن" ; false -> "خاموش" ; null -> "نامشخص" }
-private fun formatTime(millis: Long): String {
-    val cal = java.util.Calendar.getInstance().apply { timeInMillis = millis }
-    return String.format(java.util.Locale.US, "%02d:%02d", cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE))
-}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Premium 5.2.0 — deep graphite/silver/indigo, minimal sophisticated -->
+    <!-- Premium 5.3.0 — deep graphite/silver/indigo, minimal sophisticated -->
     <style name="Theme.IQOSController" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/iqos_indigo_800</item>
         <item name="colorPrimaryVariant">@color/iqos_graphite_900</item>

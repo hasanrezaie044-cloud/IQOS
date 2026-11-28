@@ -9,6 +9,13 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -107,14 +115,18 @@ class MainActivity : AppCompatActivity() {
         val navController = rememberNavController()
         val backStack by navController.currentBackStackEntryAsState()
         val currentRoute = backStack?.destination?.route
+        val animationsEnabled by viewModel.settings.animationsEnabledFlow.collectAsState()
 
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                    tonalElevation = 4.dp,
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .clip(RoundedCornerShape(28.dp))
                 ) {
                     BottomDestinations.forEach { dest ->
                         val selected = currentRoute == dest.route
@@ -147,7 +159,42 @@ class MainActivity : AppCompatActivity() {
             }
         ) { padding ->
             Box(modifier = Modifier.padding(padding)) {
-                NavHost(navController = navController, startDestination = Destination.Home.route) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Destination.Home.route,
+                    enterTransition = {
+                        if (animationsEnabled) {
+                            fadeIn(tween(240)) + slideInHorizontally(
+                                animationSpec = tween(240),
+                                initialOffsetX = { it / 18 }
+                            )
+                        } else EnterTransition.None
+                    },
+                    exitTransition = {
+                        if (animationsEnabled) {
+                            fadeOut(tween(160)) + slideOutHorizontally(
+                                animationSpec = tween(160),
+                                targetOffsetX = { -it / 24 }
+                            )
+                        } else ExitTransition.None
+                    },
+                    popEnterTransition = {
+                        if (animationsEnabled) {
+                            fadeIn(tween(220)) + slideInHorizontally(
+                                animationSpec = tween(220),
+                                initialOffsetX = { -it / 18 }
+                            )
+                        } else EnterTransition.None
+                    },
+                    popExitTransition = {
+                        if (animationsEnabled) {
+                            fadeOut(tween(160)) + slideOutHorizontally(
+                                animationSpec = tween(160),
+                                targetOffsetX = { it / 24 }
+                            )
+                        } else ExitTransition.None
+                    }
+                ) {
                     composable(Destination.Home.route) {
                         HomeScreen(
                             viewModel = viewModel,

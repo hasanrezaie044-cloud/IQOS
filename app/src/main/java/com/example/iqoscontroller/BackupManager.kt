@@ -27,8 +27,8 @@ class BackupManager(private val context: Context) {
     fun createBackupJson(): JSONObject {
         val root = JSONObject()
         root.put(BACKUP_VERSION_KEY, BACKUP_VERSION)
-        root.put("app_version", "5.1.0")
-        root.put("versionCode", 12)
+        root.put("app_version", "5.3.0")
+        root.put("versionCode", 14)
         root.put("created_at", System.currentTimeMillis())
         root.put("created_at_str", dateFmt.format(Date()))
 

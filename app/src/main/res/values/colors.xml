@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Premium IQOS 5.2.0 Palette — graphite, silver, deep indigo, warm stone (minimal, sophisticated) -->
+    <!-- Premium IQOS 5.3.0 Palette — graphite, silver, deep indigo, warm stone (minimal, sophisticated) -->
     <!-- New premium tokens -->
     <color name="iqos_graphite_900">#0F1419</color>
     <color name="iqos_graphite_800">#1A1E23</color>

@@ -32,8 +32,25 @@ import kotlin.math.sin
 fun DeviceHeroIllustration(
     batteryPercent: Int?,
     isConnected: Boolean,
+    animationsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val pulse = if (isConnected && animationsEnabled) {
+        val transition = rememberInfiniteTransition(label = "device-hero")
+        val glow by transition.animateFloat(
+            initialValue = 0.07f,
+            targetValue = 0.18f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "device-glow"
+        )
+        glow
+    } else {
+        0.07f
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -66,7 +83,7 @@ fun DeviceHeroIllustration(
             // soft glow behind device
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.08f), Color.Transparent),
+                    colors = listOf(AccentCopperLight.copy(alpha = pulse), Color.Transparent),
                     center = Offset(size.width/2, size.height/2),
                     radius = size.width * 0.45f
                 ),
@@ -232,10 +249,19 @@ fun CircularBatteryGauge(
     percent: Int?,
     voltage: String?,
     label: String,
+    animationsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val target = (percent?.coerceIn(0,100)?.toFloat() ?: 0f) / 100f
-    val animated by animateFloatAsState(targetValue = target, animationSpec = tween(900, easing = FastOutSlowInEasing), label = "gauge")
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (animationsEnabled) {
+            spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessLow)
+        } else {
+            snap()
+        },
+        label = "gauge"
+    )
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -295,19 +321,31 @@ fun CircularBatteryGauge(
 @Composable
 fun ScanningAnimation(
     isScanning: Boolean,
+    animationsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val infinite = rememberInfiniteTransition(label = "scan")
-    val scale by infinite.animateFloat(
-        initialValue = 0.9f, targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "scale"
-    )
-    val alpha by infinite.animateFloat(
-        initialValue = 0.25f, targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse),
-        label = "alpha"
-    )
+    val shouldAnimate = isScanning && animationsEnabled
+    val (scale, alpha) = if (shouldAnimate) {
+        val infinite = rememberInfiniteTransition(label = "scan")
+        val animatedScale by infinite.animateFloat(
+            initialValue = 0.9f,
+            targetValue = 1.15f,
+            animationSpec = infiniteRepeatable(
+                tween(1400, easing = FastOutSlowInEasing),
+                RepeatMode.Reverse
+            ),
+            label = "scale"
+        )
+        val animatedAlpha by infinite.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 0.55f,
+            animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse),
+            label = "alpha"
+        )
+        animatedScale to animatedAlpha
+    } else {
+        0.9f to 0.25f
+    }
     Box(
         modifier = modifier.size(140.dp),
         contentAlignment = Alignment.Center

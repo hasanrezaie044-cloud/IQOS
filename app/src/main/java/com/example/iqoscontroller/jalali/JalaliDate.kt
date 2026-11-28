@@ -198,7 +198,7 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
 
     fun monthName(): String = PERSIAN_MONTHS[month - 1]
 
-    fun formatted(): String = "${toPersianDigits(day.toString())} $monthName() ${toPersianDigits(year.toString())}"
+    fun formatted(): String = "${toPersianDigits(day.toString())} ${monthName()} ${toPersianDigits(year.toString())}"
 
     fun formattedShort(): String = "${toPersianDigits(day.toString())} ${monthName()}"
 

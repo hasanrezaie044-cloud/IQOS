@@ -42,7 +42,8 @@
     <string name="pref_reset_usage">بازنشانی آمار تاریخچه ترا</string>
     <string name="pref_reset_confirm">آیا از حذف تاریخچه مصرف اطمینان دارید؟</string>
     <string name="pref_about">درباره برنامه</string>
-    <string name="pref_about_desc">نسخه 5.0.0 (بیلد 11) - ارتباط آفلاین BLE و کابل USB با IQOS ILUMA، با خواندن کامل وضعیت و تأیید فرمان‌ها</string>
+    <string name="pref_about_desc">نسخه 5.1.0 (بیلد 12) - طراحی پریمیوم، تحلیل باتری، عیب‌یابی حرفه‌ای، گذرنامه دستگاه و پشتیبان کامل آفلاین</string>
+    <string name="app_version_510">نسخه 5.1.0</string>
     <string name="dialog_yes">بله</string>
     <string name="dialog_no">خیر</string>
     <string name="history_reset_success">تاریخچه ترا با موفقیت بازنشانی شد.</string>

@@ -32,6 +32,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var usageTracker: UsageTracker
     private lateinit var connectionManager: IqosConnectionManager
     private lateinit var deviceRegistry: DeviceRegistry
+    private lateinit var batteryHistoryTracker: BatteryHistoryTracker
+    private lateinit var diagnosticStore: DiagnosticStore
+    private lateinit var settingsManager: SettingsManager
+    private lateinit var backupManager: BackupManager
+    private lateinit var maintenanceManager: MaintenanceManager
 
     private var currentFilter = "TODAY"
 
@@ -45,11 +50,23 @@ class MainActivity : AppCompatActivity() {
             if (uri == null) return@registerForActivityResult
             try {
                 contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(usageTracker.exportBackupJson().toByteArray(Charsets.UTF_8))
+                    out.write(backupManager.exportJsonString(true).toByteArray(Charsets.UTF_8))
                 }
-                Toast.makeText(this, "فایل پشتیبان ذخیره شد", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "فایل پشتیبان کامل ذخیره شد (5.1.0)", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(this, "ذخیره فایل ناموفق بود: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            }
+        }
+
+    private val createCsvLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+            if (uri == null) return@registerForActivityResult
+            try {
+                val csv = backupManager.exportUsageCsv() + "\n#--- Battery ---\n" + backupManager.exportBatteryCsv()
+                contentResolver.openOutputStream(uri)?.use { out -> out.write(csv.toByteArray(Charsets.UTF_8)) }
+                Toast.makeText(this, "CSV ذخیره شد", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "خطا در CSV: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
             }
         }
 
@@ -58,9 +75,14 @@ class MainActivity : AppCompatActivity() {
             if (uri == null) return@registerForActivityResult
             try {
                 val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                if (text != null && usageTracker.restoreBackupJson(text)) {
-                    renderStats(usageTracker.getStats())
-                    Toast.makeText(this, "اطلاعات با موفقیت از فایل بازیابی شد", Toast.LENGTH_SHORT).show()
+                if (text != null) {
+                    val res = backupManager.restoreFromJson(text)
+                    if (res.success) {
+                        renderStats(usageTracker.getStats())
+                        Toast.makeText(this, res.messageFa, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, res.messageFa, Toast.LENGTH_LONG).show()
+                    }
                 } else {
                     Toast.makeText(this, "این فایل یک پشتیبان معتبر IQOS نیست", Toast.LENGTH_LONG).show()
                 }
@@ -87,15 +109,24 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         val appPrefs = getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE)
-        if (appPrefs.getBoolean("dark_mode", false)) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        // Apply new theme manager (handles dark/light/system) — respects legacy dark_mode flag
+        settingsManager = SettingsManager(this)
+        // Migrate legacy boolean flag if present
+        if (appPrefs.contains("dark_mode") && !appPrefs.contains("theme_mode")) {
+            val legacyDark = appPrefs.getBoolean("dark_mode", false)
+            settingsManager.themeMode = if (legacyDark) SettingsManager.ThemeMode.DARK else SettingsManager.ThemeMode.SYSTEM
         }
+        settingsManager.applyTheme()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         usageTracker = UsageTracker(this)
         deviceRegistry = DeviceRegistry(this)
+        batteryHistoryTracker = BatteryHistoryTracker(this)
+        diagnosticStore = DiagnosticStore(this)
+        backupManager = BackupManager(this)
+        maintenanceManager = MaintenanceManager(this)
 
         initConnectionManager()
         setupBottomNavigation()
@@ -160,6 +191,9 @@ class MainActivity : AppCompatActivity() {
                     val stats = usageTracker.recordReading(totalPuffs)
                     renderStats(stats)
                     DebugActivity.diagnosticMap["Total Tera"] = "$totalPuffs"
+                    // Persist last sync for widget freshness
+                    getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE).edit().putLong("last_sync_time", System.currentTimeMillis()).apply()
+                    try { IqosWidgetProvider.updateAllWidgets(this@MainActivity) } catch (_: Exception) {}
                 }
             }
 
@@ -169,6 +203,17 @@ class MainActivity : AppCompatActivity() {
                     binding.tvBattery.text = "$batteryPercent%$voltText"
                     binding.tvFlexBatteryStatus.text = "آخرین خواندن زنده دستگاه: $batteryPercent%$voltText"
                     DebugActivity.diagnosticMap["Battery"] = "$batteryPercent%$voltText"
+                    // Record battery history
+                    try {
+                        val snap = connectionManager.snapshot
+                        batteryHistoryTracker.record(snap.batteryMillivolts, batteryPercent, snap.estimatedPercentFromVoltage, snap.rssi)
+                        getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE).edit().putLong("last_sync_time", System.currentTimeMillis()).apply()
+                        try { IqosWidgetProvider.updateAllWidgets(this@MainActivity) } catch (_: Exception) {}
+                        // Voltage anomaly check
+                        if (batteryHistoryTracker.hasAbnormalDrain()) {
+                            diagnosticStore.logVoltageAnomaly("افت سریع ولتاژ شناسایی شد: ${batteryHistoryTracker.comparisonText()}")
+                        }
+                    } catch (_: Exception) {}
                 }
             }
 
@@ -182,6 +227,7 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
                     DebugActivity.diagnosticMap["Last Error"] = message
+                    try { diagnosticStore.logConnectionError(message) } catch (_: Exception) {}
                 }
             }
 
@@ -201,6 +247,7 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (response is IqosResponse.Unknown) {
                         DebugActivity.diagnosticMap["Unknown Frame"] = "${response.hex}  (${response.reason})"
+                        try { diagnosticStore.logUnknownFrame(response.hex, response.reason) } catch (_: Exception) {}
                     }
                 }
             }
@@ -210,7 +257,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onCommandResult(result: CommandResult) {
-                runOnUiThread { handleCommandResult(result) }
+                runOnUiThread {
+                    handleCommandResult(result)
+                    try { diagnosticStore.logCommandResult(result) } catch (_: Exception) {}
+                }
             }
 
             override fun onGattTreeUpdated(lines: List<String>) {
@@ -287,6 +337,76 @@ class MainActivity : AppCompatActivity() {
         binding.btnFilterWeek.setOnClickListener { currentFilter = "WEEK"; renderStats(usageTracker.getStats()) }
         binding.btnFilterMonth.setOnClickListener { currentFilter = "MONTH"; renderStats(usageTracker.getStats()) }
         binding.btnFilterYear.setOnClickListener { currentFilter = "YEAR"; renderStats(usageTracker.getStats()) }
+        injectUsageCalendar()
+    }
+
+    private fun injectUsageCalendar() {
+        try {
+            val container = binding.tabUsageView.getChildAt(0) as? LinearLayout ?: return
+            if (container.findViewWithTag<View>("usage_calendar") != null) return
+            val wrap = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                tag = "usage_calendar"
+                setPadding(0, dp(8), 0, dp(0))
+            }
+            // Date-based filter + calendar summary
+            val btnCal = androidx.appcompat.widget.AppCompatButton(this).apply {
+                text = "📅 انتخاب تاریخ / نمایش تقویمی"
+                textSize = 11f
+                setBackgroundResource(R.drawable.shape_button_outline)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)); lp.topMargin = dp(8); layoutParams = lp
+                setOnClickListener {
+                    // Use Android DatePicker for calendar-based history
+                    val cal = java.util.Calendar.getInstance()
+                    val dlg = android.app.DatePickerDialog(this@MainActivity, { _, y, m, d ->
+                        val picked = String.format("%04d-%02d-%02d", y, m+1, d)
+                        val breakdown = usageTracker.getHourlyBreakdownForDate(picked)
+                        val total = breakdown.sumOf { it.count }
+                        val hourlyText = if (total==0) "هیچ مصرفی برای $picked ثبت نشده است."
+                        else breakdown.filter { it.count>0 }.joinToString("\n") { "${it.hour}:00 — ${it.count} ترا" }
+                        AlertDialog.Builder(this@MainActivity).setTitle("مصرف در $picked (مجموع $total ترا)").setMessage(hourlyText).setPositiveButton("بستن", null).show()
+                    }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH))
+                    dlg.show()
+                }
+            }
+            wrap.addView(btnCal)
+
+            // Monthly summary quick view
+            val btnMonthly = TextView(this).apply {
+                text = "نمایش خلاصه ماهانه (بر اساس داده واقعی)"
+                textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.iqos_electric_blue))
+                setPadding(0, dp(8), 0, dp(4)); gravity = Gravity.CENTER
+                isClickable = true; isFocusable = true
+                setOnClickListener {
+                    val monthly = getMonthlySummaries()
+                    AlertDialog.Builder(this@MainActivity).setTitle("خلاصه ماهانه").setMessage(monthly).setPositiveButton("بستن", null).show()
+                }
+            }
+            wrap.addView(btnMonthly)
+            container.addView(wrap)
+        } catch (_: Exception) {}
+    }
+
+    private fun getMonthlySummaries(): String {
+        return try {
+            val fmt = java.text.SimpleDateFormat("yyyy-MM", Locale.US)
+            val map = mutableMapOf<String, Int>()
+            val f = java.io.File(filesDir, "daily_history.json")
+            if (f.exists()) {
+                val obj = org.json.JSONObject(f.readText())
+                obj.keys().forEach { k ->
+                    if (k.endsWith("_puffs")) {
+                        val date = k.removeSuffix("_puffs")
+                        val month = date.substring(0,7)
+                        map[month] = (map[month] ?: 0) + obj.optInt(k, 0)
+                    }
+                }
+            }
+            if (map.isEmpty()) "هنوز داده ماهانه وجود ندارد."
+            else map.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}: ${it.value} ترا" }
+        } catch (e: Exception) { "خطا: ${e.message}" }
+    }
     }
 
     private fun styleFilterPill(pill: TextView, selected: Boolean) {
@@ -311,6 +431,61 @@ class MainActivity : AppCompatActivity() {
         binding.btnHeaderBell.setOnClickListener { selectTab(R.id.navSettings) }
         binding.btnHeaderProfile.setOnClickListener { binding.btnRenameDevice.performClick() }
         binding.btnAddDevice.setOnClickListener { requestPermissionsAndConnect() }
+        setupPremiumQuickAccess()
+    }
+
+    /** Premium quick-access cards for 5.1.0 new screens — inserted dynamically to avoid XML churn */
+    private fun setupPremiumQuickAccess() {
+        try {
+            // Find the home tab container (ScrollView child LinearLayout)
+            val homeContainer = binding.tabHomeView.getChildAt(0) as? LinearLayout ?: return
+            // Prevent duplicate insertion on config change recreation
+            if (homeContainer.findViewWithTag<View>("premium_quick_access") != null) return
+
+            val quickAccess = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                tag = "premium_quick_access"
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                lp.topMargin = dp(12); layoutParams = lp
+            }
+
+            quickAccess.addView(TextView(this).apply {
+                text = "دسترسی سریع — مدیریت هوشمند"
+                textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                setPadding(0, 0, 0, dp(8))
+            })
+
+            // Row 1: Battery + Passport
+            val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row1.addView(makeQuickCard("🔋 باتری", "تحلیل باتری", true) { startActivity(Intent(this@MainActivity, BatteryDiagnosticsActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+            row1.addView(makeQuickCard("📇 گذرنامه", "اطلاعات دستگاه", false) { startActivity(Intent(this@MainActivity, DevicePassportActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
+            quickAccess.addView(row1)
+
+            // Row 2: Diagnostics + Connection + Maintenance
+            val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; val lp2 = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); lp2.topMargin = dp(8); layoutParams = lp2 }
+            row2.addView(makeQuickCard("🩺 عیب‌یابی", "مرکز تشخیص", true) { startActivity(Intent(this@MainActivity, DiagnosticCenterActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) })
+            row2.addView(makeQuickCard("🔗 اتصال", "مدیریت BLE", false) { startActivity(Intent(this@MainActivity, ConnectionCenterActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
+            row2.addView(makeQuickCard("🛠 نگهداری", "سرویس‌ها", false) { startActivity(Intent(this@MainActivity, MaintenanceActivity::class.java)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4) })
+            quickAccess.addView(row2)
+
+            // Insert after the 2x2 stat grid — locate the action buttons row and insert before it
+            // Simpler: just append to home container before the last children (action buttons are near end)
+            homeContainer.addView(quickAccess, homeContainer.childCount - 2)
+        } catch (_: Exception) {}
+    }
+
+    private fun makeQuickCard(title: String, subtitle: String, accent: Boolean, onClick: () -> Unit): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.shape_card_stat)
+            setPadding(dp(12), dp(14), dp(12), dp(14))
+            isClickable = true; isFocusable = true
+            setOnClickListener { onClick() }
+            addView(TextView(context).apply { text = title; textSize = 11f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, if (accent) R.color.iqos_electric_blue else R.color.text_primary)); gravity = Gravity.CENTER })
+            addView(TextView(context).apply { text = subtitle; textSize = 9f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
+        }
     }
 
     /** Rebuilds the horizontal row of saved-device chips on the Home tab. */
@@ -1000,13 +1175,15 @@ class MainActivity : AppCompatActivity() {
     private fun setupSettingsAndBackup() {
         val appPrefs = getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE)
 
-        binding.swDarkMode.isChecked = appPrefs.getBoolean("dark_mode", false)
+        // New theme manager (DARK primary, LIGHT optional, SYSTEM)
+        binding.swDarkMode.isChecked = settingsManager.themeMode != SettingsManager.ThemeMode.LIGHT
         binding.swDarkMode.setOnCheckedChangeListener { _, isChecked ->
-            appPrefs.edit().putBoolean("dark_mode", isChecked).apply()
-            AppCompatDelegate.setDefaultNightMode(
-                if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-            )
+            settingsManager.themeMode = if (isChecked) SettingsManager.ThemeMode.DARK else SettingsManager.ThemeMode.LIGHT
+            appPrefs.edit().putBoolean("dark_mode", isChecked).apply() // legacy compat
+            Toast.makeText(this, "تم: ${settingsManager.themeMode.labelFa}", Toast.LENGTH_SHORT).show()
         }
+        // Inject accent selector into settings tab
+        injectSettingsExtras()
 
         binding.swAutoConnect.isChecked = appPrefs.getBoolean("auto_connect", false)
         binding.swAutoConnect.setOnCheckedChangeListener { _, isChecked ->
@@ -1080,6 +1257,97 @@ class MainActivity : AppCompatActivity() {
         binding.btnOpenDebugActivity.setOnClickListener {
             startActivity(Intent(this, DebugActivity::class.java))
         }
+        // CSV export injected via extra settings
+    }
+
+    private fun injectSettingsExtras() {
+        try {
+            val container = binding.tabSettingsView.getChildAt(0) as? LinearLayout ?: return
+            if (container.findViewWithTag<View>("settings_extras") != null) return
+
+            val extras = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                tag = "settings_extras"
+                setPadding(dp(0), dp(12), dp(0), dp(0))
+            }
+
+            // Accent selector
+            extras.addView(TextView(this).apply {
+                text = "رنگ تأکیدی"
+                textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            })
+            val accentRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(8)) }
+            SettingsManager.Accent.values().forEach { accent ->
+                val pill = TextView(this).apply {
+                    text = accent.labelFa; textSize = 10f; setPadding(dp(10), dp(8), dp(10), dp(8))
+                    setTextColor(ContextCompat.getColor(context, if (settingsManager.accent == accent) R.color.iqos_dark_bg else R.color.text_primary))
+                    setBackgroundResource(if (settingsManager.accent == accent) R.drawable.shape_filter_pill_selected else R.drawable.shape_filter_pill_unselected)
+                    setOnClickListener {
+                        settingsManager.accent = accent
+                        Toast.makeText(context, "تأکید: ${accent.labelFa}", Toast.LENGTH_SHORT).show()
+                        injectSettingsExtras() // refresh visual
+                    }
+                }
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                lp.marginEnd = dp(6); pill.layoutParams = lp
+                accentRow.addView(pill)
+            }
+            extras.addView(accentRow)
+
+            // Animations toggle
+            val animRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
+            animRow.addView(TextView(this).apply { text = "انیمیشن‌ها"; textSize = 12f; setTextColor(ContextCompat.getColor(context, R.color.text_primary)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
+            val swAnim = androidx.appcompat.widget.SwitchCompat(this).apply { isChecked = settingsManager.animationsEnabled; setOnCheckedChangeListener { _, v -> settingsManager.animationsEnabled = v } }
+            animRow.addView(swAnim)
+            extras.addView(animRow)
+
+            // Language placeholder (Persian RTL already, English optional)
+            extras.addView(TextView(this).apply {
+                text = "زبان: فارسی (پشتیبانی RTL فعال) — English قابل انتخاب در نسخه آینده"
+                textSize = 10f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); setPadding(0, dp(4), 0, dp(8))
+            })
+
+            // Dashboard customization
+            extras.addView(TextView(this).apply {
+                text = "سفارشی‌سازی داشبورد"
+                textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            })
+            val dashRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            dashRow.addView(TextView(this).apply { text = "نمایش باتری"; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_primary)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
+            dashRow.addView(androidx.appcompat.widget.SwitchCompat(this).apply { isChecked = settingsManager.dashboardShowBattery; setOnCheckedChangeListener { _, v -> settingsManager.dashboardShowBattery = v } })
+            extras.addView(dashRow)
+
+            // CSV Export
+            val btnCsv = androidx.appcompat.widget.AppCompatButton(this).apply {
+                text = "خروجی CSV تاریخچه"
+                textSize = 12f
+                setBackgroundResource(R.drawable.shape_button_outline)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)); lp.topMargin = dp(12); layoutParams = lp
+                setOnClickListener {
+                    val name = "IQOS_History_${SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(Date())}.csv"
+                    createCsvLauncher.launch(name)
+                }
+            }
+            extras.addView(btnCsv)
+
+            // Anomaly detector shortcut
+            val btnAnomaly = androidx.appcompat.widget.AppCompatButton(this).apply {
+                text = "تحلیل ناهنجاری آفلاین"
+                textSize = 12f
+                setBackgroundResource(R.drawable.shape_button_outline)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)); lp.topMargin = dp(8); layoutParams = lp
+                setOnClickListener {
+                    val findings = AnomalyDetector(this@MainActivity).toPlainText()
+                    AlertDialog.Builder(this@MainActivity).setTitle("تحلیل آفلاین").setMessage(findings).setPositiveButton("بستن", null).show()
+                }
+            }
+            extras.addView(btnAnomaly)
+
+            container.addView(extras)
+        } catch (_: Exception) {}
     }
 
     private fun setupConnectionControls() {
@@ -1145,7 +1413,19 @@ class MainActivity : AppCompatActivity() {
                 snapshot.address?.let { address ->
                     deviceRegistry.upsert(address, snapshot.deviceName, snapshot.model.name)
                     renderDeviceChips()
+                    // Record first connection timestamp for passport
+                    val prefs = getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE)
+                    if (!prefs.contains("first_connection_ts")) {
+                        prefs.edit().putLong("first_connection_ts", System.currentTimeMillis()).apply()
+                    }
+                    prefs.edit().putLong("last_sync_time", System.currentTimeMillis()).apply()
+                    try { IqosWidgetProvider.updateAllWidgets(this@MainActivity) } catch (_: Exception) {}
                 }
+                // Log diagnostics
+                try {
+                    if (state == DeviceState.CONNECTED) diagnosticStore.add(DiagnosticStore.Severity.INFO, "اتصال BLE", "متصل شد", "وضعیت: $state via ${transportType.displayName}")
+                    if (state == DeviceState.READY) diagnosticStore.add(DiagnosticStore.Severity.INFO, "اتصال BLE", "آماده و پایدار", "RSSI: ${snapshot.rssi ?: "—"} dBm")
+                } catch (_: Exception) {}
             }
             DeviceState.BUSY -> {
                 binding.progressBar.visibility = View.VISIBLE

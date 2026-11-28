@@ -1,11 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.IQOSController" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/iqos_teal</item>
-        <item name="colorPrimaryVariant">@color/iqos_teal_dark</item>
+    <!-- Base theme — premium dark indigo/midnight with electric blue accents -->
+    <style name="Theme.IQOSController" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/iqos_electric_blue</item>
+        <item name="colorPrimaryVariant">@color/iqos_deep_indigo</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/iqos_teal</item>
-        <item name="android:windowBackground">@color/iqos_light_bg</item>
+        <item name="colorSecondaryVariant">@color/iqos_electric_blue_light</item>
+        <item name="android:windowBackground">@color/iqos_dark_bg</item>
         <item name="android:statusBarColor">@color/iqos_dark_bg</item>
+        <item name="android:navigationBarColor">@color/iqos_dark_bg</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <!-- Premium typography tweaks -->
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.IQOS.Headline</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.IQOS.Title</item>
+    </style>
+
+    <style name="TextAppearance.IQOS.Headline" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <style name="TextAppearance.IQOS.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <!-- Light theme variant -->
+    <style name="Theme.IQOSController.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/iqos_electric_blue</item>
+        <item name="colorPrimaryVariant">@color/iqos_midnight_blue</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/iqos_teal</item>
+        <item name="android:windowBackground">@color/light_bg</item>
+        <item name="android:statusBarColor">@color/light_bg</item>
+        <item name="android:textColorPrimary">@color/light_text_primary</item>
+        <item name="android:textColorSecondary">@color/light_text_secondary</item>
     </style>
 </resources>

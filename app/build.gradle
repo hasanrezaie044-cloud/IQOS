@@ -11,22 +11,37 @@ android {
         applicationId "com.example.iqoscontroller"
         minSdk 24
         targetSdk 34
-        versionCode 11
-        versionName "5.0.0"
+        versionCode 12
+        versionName "5.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Fixed keystore committed at /keystore/iqos-debug.keystore. Without this, Gradle's default
-    // debug keystore is auto-generated fresh inside every CI runner (a new VM each time), so
-    // every workflow run produces an APK signed with a DIFFERENT random key. Android then
-    // silently refuses to install an "update" whose signature doesn't match the one already on
-    // the phone - this is why previous builds appeared to change nothing after reinstalling.
+    // Signing: release credentials are injected via GitHub Secrets (KEYSTORE_BASE64, etc.)
+    // The committed debug keystore remains ONLY for debug builds. If secrets are absent (local
+    // dev machine), we fall back to the debug keystore so the build still succeeds locally.
     signingConfigs {
         fixedDebug {
             storeFile file("${rootDir}/keystore/iqos-debug.keystore")
             storePassword "iqos123456"
             keyAlias "iqoscontroller"
             keyPassword "iqos123456"
+        }
+        release {
+            def keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/keystore/iqos-debug.keystore"
+            def ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: "iqos123456"
+            def kAlias = System.getenv("KEY_ALIAS") ?: "iqoscontroller"
+            def kPassword = System.getenv("KEY_PASSWORD") ?: "iqos123456"
+            if (System.getenv("KEYSTORE_BASE64") != null) {
+                storeFile file(keystorePath)
+                storePassword ksPassword
+                keyAlias kAlias
+                keyPassword kPassword
+            } else {
+                storeFile file("${rootDir}/keystore/iqos-debug.keystore")
+                storePassword "iqos123456"
+                keyAlias "iqoscontroller"
+                keyPassword "iqos123456"
+            }
         }
     }
 
@@ -38,7 +53,7 @@ android {
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.fixedDebug
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

@@ -19,8 +19,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
+      # Android SDK is preinstalled on ubuntu-latest; try setup-android but don't fail if unavailable
+      - name: Set up Android SDK (optional)
         uses: android-actions/setup-android@v3
+        continue-on-error: true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
@@ -34,12 +36,10 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
             echo "Keystore restored from secrets"
-            # Expose via env for Gradle's signingConfigs.release
             echo "KEYSTORE_PATH=/tmp/release.keystore" >> $GITHUB_ENV
           else
             echo "No KEYSTORE_BASE64 secret — using committed debug keystore for release (local fallback)"
           fi
-          # Alternative direct password secrets fallback
           echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
           echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> $GITHUB_ENV
           echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> $GITHUB_ENV
@@ -78,7 +78,6 @@ jobs:
           $ANDROID_HOME/build-tools/34.0.0/aapt dump badging $APK | grep "versionName='5.1.0'"
           $ANDROID_HOME/build-tools/34.0.0/aapt dump badging $APK | grep "versionCode='12'"
           echo "✅ Verified: com.example.iqoscontroller 5.1.0 (12)"
-          # Check signing
           $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs $APK | head -n 20 || true
 
       - name: Upload debug APK

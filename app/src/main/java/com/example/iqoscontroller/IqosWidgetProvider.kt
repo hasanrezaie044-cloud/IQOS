@@ -37,10 +37,10 @@ class IqosWidgetProvider : AppWidgetProvider() {
             val devicePrefs = context.getSharedPreferences("iqos_devices", Context.MODE_PRIVATE)
 
             // Last known state via snapshot singleton
-            val snapshotText: String
-            val batteryText: String
-            val syncText: String
-            val isStale: Boolean
+            var snapshotText: String
+            var batteryText: String
+            var syncText: String
+            var isStale: Boolean
 
             try {
                 val cm = IqosConnectionManager.getInstance(context)

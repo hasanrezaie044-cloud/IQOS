@@ -1,48 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- IQOS Dark Palette (matches the reference screenshots) -->
-    <color name="iqos_dark_bg">#07090A</color>
-    <color name="iqos_dark_surface">#101416</color>
-    <color name="iqos_teal">#1BD8A0</color>
-    <color name="iqos_teal_light">#12332A</color>
-    <color name="iqos_teal_dark">#0FA377</color>
-    <color name="iqos_dark_teal">#0FA377</color>
-    <color name="iqos_light_bg">#07090A</color>
-    <color name="iqos_card_bg">#12171A</color>
-    <color name="iqos_card_stroke">#232B2E</color>
+    <!-- Premium IQOS 5.3.0 Palette — graphite, silver, deep indigo, warm stone (minimal, sophisticated) -->
+    <!-- New premium tokens -->
+    <color name="iqos_graphite_900">#0F1419</color>
+    <color name="iqos_graphite_800">#1A1E23</color>
+    <color name="iqos_graphite_700">#252A31</color>
+    <color name="iqos_stone_100">#FAF8F5</color>
+    <color name="iqos_stone_200">#F0EDE8</color>
+    <color name="iqos_indigo_800">#1B2A4E</color>
+    <color name="iqos_indigo_500">#3B5F9A</color>
+    <color name="iqos_copper">#B8926A</color>
 
-    <!-- Text colors -->
-    <color name="text_primary">#F5F7F7</color>
-    <color name="text_secondary">#A7B1B3</color>
-    <color name="text_muted">#71797C</color>
+    <!-- Legacy aliases for old XML screens (mapped to new palette for consistency) -->
+    <color name="iqos_dark_bg">#0F1419</color>
+    <color name="iqos_dark_surface">#1A1E23</color>
+    <color name="iqos_midnight_blue">#0F1B33</color>
+    <color name="iqos_deep_indigo">#1B2A4E</color>
+    <color name="iqos_indigo_surface">#24365E</color>
+    <color name="iqos_electric_blue">#3B5F9A</color>
+    <color name="iqos_electric_blue_light">#5A7BC0</color>
+    <color name="iqos_teal">#7BA7A6</color>
+    <color name="iqos_teal_light">#252A31</color>
+    <color name="iqos_teal_dark">#7BA7A6</color>
+    <color name="iqos_dark_teal">#7BA7A6</color>
+    <color name="iqos_emerald">#6B9B7A</color>
+    <color name="iqos_violet">#8A9BB5</color>
+
+    <!-- Surfaces -->
+    <color name="iqos_light_bg">#0F1419</color>
+    <color name="iqos_card_bg">#1A1E23</color>
+    <color name="iqos_card_bg_elevated">#252A31</color>
+    <color name="iqos_card_stroke">#2E3440</color>
+    <color name="iqos_card_stroke_light">#3A4047</color>
+
+    <!-- Text -->
+    <color name="text_primary">#F1EFE9</color>
+    <color name="text_secondary">#9CA3AF</color>
+    <color name="text_muted">#6B7280</color>
     <color name="text_on_dark">#FFFFFF</color>
+    <color name="text_accent">#5A7BC0</color>
 
-    <!-- Status colors -->
-    <color name="status_green">#1BD8A0</color>
-    <color name="status_red">#FF5C61</color>
-    <color name="status_amber">#F5A623</color>
-    <color name="status_connected">#1BD8A0</color>
-    <color name="status_disconnected">#FF5C61</color>
-    <color name="status_warning">#F5A623</color>
+    <!-- Status -->
+    <color name="status_green">#6B9B7A</color>
+    <color name="status_red">#B87A6B</color>
+    <color name="status_amber">#B89B5E</color>
+    <color name="status_connected">#6B9B7A</color>
+    <color name="status_disconnected">#B87A6B</color>
+    <color name="status_warning">#B89B5E</color>
 
-    <!-- Switch colors -->
-    <color name="switch_thumb">#1BD8A0</color>
-    <color name="switch_track">#12332A</color>
+    <!-- Switch -->
+    <color name="switch_thumb">#3B5F9A</color>
+    <color name="switch_track">#252A31</color>
 
-    <!-- Material / System colors -->
-    <color name="primary">#1BD8A0</color>
-    <color name="primary_dark">#07090A</color>
-    <color name="accent">#1BD8A0</color>
-    <color name="accent_gold">#D97706</color>
-    <color name="background_light">#07090A</color>
-    <color name="surface_light">#12171A</color>
+    <!-- Material / System -->
+    <color name="primary">#1B2A4E</color>
+    <color name="primary_dark">#0F1419</color>
+    <color name="accent">#7BA7A6</color>
+    <color name="accent_gold">#B8926A</color>
+    <color name="accent_electric">#3B5F9A</color>
+    <color name="background_light">#0F1419</color>
+    <color name="surface_light">#1A1E23</color>
     <color name="white">#FFFFFF</color>
-    <color name="divider_color">#1E2528</color>
-    <color name="ic_launcher_background">#0F1113</color>
+    <color name="black">#000000</color>
+    <color name="divider_color">#2E3440</color>
+    <color name="divider_light">#252A31</color>
+    <color name="ic_launcher_background">#1B2A4E</color>
 
-    <!-- Legacy dark-mode aliases (kept in sync with the palette above) -->
-    <color name="dark_bg">#07090A</color>
-    <color name="dark_card_bg">#12171A</color>
-    <color name="dark_text_primary">#F5F7F7</color>
-    <color name="dark_text_secondary">#A7B1B3</color>
+    <!-- Gradient helpers -->
+    <color name="gradient_start">#1B2A4E</color>
+    <color name="gradient_mid">#2E4A7A</color>
+    <color name="gradient_end">#0F1419</color>
+    <color name="gradient_teal_start">#7BA7A6</color>
+    <color name="gradient_teal_end">#1B2A4E</color>
+
+    <!-- Legacy aliases -->
+    <color name="dark_bg">#0F1419</color>
+    <color name="dark_card_bg">#1A1E23</color>
+    <color name="dark_text_primary">#F1EFE9</color>
+    <color name="dark_text_secondary">#9CA3AF</color>
+
+    <!-- Light theme tokens -->
+    <color name="light_bg">#FAF8F5</color>
+    <color name="light_surface">#FFFFFF</color>
+    <color name="light_card">#FFFFFF</color>
+    <color name="light_card_stroke">#E8E5E0</color>
+    <color name="light_text_primary">#0F1419</color>
+    <color name="light_text_secondary">#6B7280</color>
+    <color name="light_divider">#E8E5E0</color>
 </resources>

@@ -1,24 +1,22 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
     namespace 'com.example.iqoscontroller'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.example.iqoscontroller"
         minSdk 24
-        targetSdk 34
-        versionCode 12
-        versionName "5.1.0"
+        targetSdk 35
+        versionCode 13
+        versionName "5.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Signing: release credentials are injected via GitHub Secrets (KEYSTORE_BASE64, etc.)
-    // The committed debug keystore remains ONLY for debug builds. If secrets are absent (local
-    // dev machine or CI without secrets), we fall back to the debug keystore so the build still succeeds.
     signingConfigs {
         fixedDebug {
             storeFile file("${rootDir}/keystore/iqos-debug.keystore")
@@ -32,7 +30,6 @@ android {
             def kAlias = System.getenv("KEY_ALIAS")
             def kPassword = System.getenv("KEY_PASSWORD")
             def keystoreB64 = System.getenv("KEYSTORE_BASE64")
-            // Robust fallback: use provided keystore only if file exists and env indicates real secrets
             def releaseFile = null
             try {
                 if (keystorePath != null && keystorePath.trim() != "" && file(keystorePath).exists()) {
@@ -45,7 +42,6 @@ android {
                 keyAlias kAlias ?: "iqoscontroller"
                 keyPassword kPassword ?: "iqos123456"
             } else {
-                // Fallback to debug keystore for local/CI without secrets — build still succeeds
                 storeFile file("${rootDir}/keystore/iqos-debug.keystore")
                 storePassword "iqos123456"
                 keyAlias "iqoscontroller"
@@ -77,7 +73,12 @@ android {
     }
 
     buildFeatures {
+        compose true
         viewBinding true
+    }
+
+    composeOptions {
+        // Kotlin 2.0 uses the compose compiler plugin via org.jetbrains.kotlin.plugin.compose
     }
 
     testOptions {
@@ -90,8 +91,22 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+
+    // Compose BOM - stable 2024.10.00
+    def composeBom = platform('androidx.compose:compose-bom:2024.10.00')
+    implementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    implementation 'androidx.navigation:navigation-compose:2.8.4'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20231013'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-tooling-preview'
 }

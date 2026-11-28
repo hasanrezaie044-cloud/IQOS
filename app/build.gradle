@@ -18,7 +18,7 @@ android {
 
     // Signing: release credentials are injected via GitHub Secrets (KEYSTORE_BASE64, etc.)
     // The committed debug keystore remains ONLY for debug builds. If secrets are absent (local
-    // dev machine), we fall back to the debug keystore so the build still succeeds locally.
+    // dev machine or CI without secrets), we fall back to the debug keystore so the build still succeeds.
     signingConfigs {
         fixedDebug {
             storeFile file("${rootDir}/keystore/iqos-debug.keystore")
@@ -27,16 +27,25 @@ android {
             keyPassword "iqos123456"
         }
         release {
-            def keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/keystore/iqos-debug.keystore"
-            def ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: "iqos123456"
-            def kAlias = System.getenv("KEY_ALIAS") ?: "iqoscontroller"
-            def kPassword = System.getenv("KEY_PASSWORD") ?: "iqos123456"
-            if (System.getenv("KEYSTORE_BASE64") != null) {
-                storeFile file(keystorePath)
-                storePassword ksPassword
-                keyAlias kAlias
-                keyPassword kPassword
+            def keystorePath = System.getenv("KEYSTORE_PATH")
+            def ksPassword = System.getenv("KEYSTORE_PASSWORD")
+            def kAlias = System.getenv("KEY_ALIAS")
+            def kPassword = System.getenv("KEY_PASSWORD")
+            def keystoreB64 = System.getenv("KEYSTORE_BASE64")
+            // Robust fallback: use provided keystore only if file exists and env indicates real secrets
+            def releaseFile = null
+            try {
+                if (keystorePath != null && keystorePath.trim() != "" && file(keystorePath).exists()) {
+                    releaseFile = file(keystorePath)
+                }
+            } catch (Exception ignored) {}
+            if (releaseFile != null && keystoreB64 != null && keystoreB64.trim() != "") {
+                storeFile releaseFile
+                storePassword ksPassword ?: "iqos123456"
+                keyAlias kAlias ?: "iqoscontroller"
+                keyPassword kPassword ?: "iqos123456"
             } else {
+                // Fallback to debug keystore for local/CI without secrets — build still succeeds
                 storeFile file("${rootDir}/keystore/iqos-debug.keystore")
                 storePassword "iqos123456"
                 keyAlias "iqoscontroller"

@@ -44,7 +44,8 @@ jobs:
             echo "Keystore restored from secrets"
             echo "KEYSTORE_PATH=/tmp/release.keystore" >> $GITHUB_ENV
           else
-            echo "No KEYSTORE_BASE64 secret — using committed debug keystore for release (local fallback)"
+            echo "No KEYSTORE_BASE64 secret — using committed debug keystore for release (fallback)"
+            echo "KEYSTORE_PATH=" >> $GITHUB_ENV
           fi
           echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
           echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> $GITHUB_ENV
@@ -53,10 +54,10 @@ jobs:
       - name: Verify signing secrets presence (fail clearly if release needs them and they are missing)
         run: |
           if [ "${{ github.ref_name }}" = "main" ] && [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "::warning::Building on main without KEYSTORE_BASE64 — APK will be signed with debug key (previous behavior). For proper release signing, add the 4 secrets to the repository."
+            echo "::warning::Building on main without KEYSTORE_BASE64 — APK will be signed with debug key (fallback). For proper release signing, add the 4 secrets to the repository."
           fi
           ls -lh keystore/ || true
-          if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; fi
+          if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; else echo "no /tmp/release.keystore (using fallback)"; fi
 
       - name: Run protocol unit tests (with log capture)
         run: |
@@ -116,8 +117,46 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEYSTORE_PATH: /tmp/release.keystore
-        run: gradle --no-daemon assembleRelease
+        run: |
+          set +e
+          gradle --no-daemon assembleRelease > /tmp/release_build.log 2>&1
+          EC=$?
+          cat /tmp/release_build.log
+          if [ $EC -ne 0 ]; then
+            echo "### ❌ assembleRelease failed" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 300 /tmp/release_build.log >> $GITHUB_STEP_SUMMARY || echo "no log" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 100 /tmp/release_build.log | sed 's/^/::error::/' || true
+            echo "::error::assembleRelease failed — see summary"
+          fi
+          exit $EC
+
+      - name: Post release log to PR (on failure)
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('/tmp/release_build.log', 'utf8'); } catch(e) { log = 'no release log'; }
+            if (log.length > 50000) log = log.slice(0, 50000) + '\n... truncated';
+            const body = '### ❌ assembleRelease failed\n\n```\n' + log + '\n```';
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body
+              });
+            } catch(e) { console.log('comment failed', e); }
+
+      - name: Upload release build log (for diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: /tmp/release_build.log
 
       - name: Verify APK version and package
         if: success()

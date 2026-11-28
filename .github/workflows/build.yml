@@ -53,7 +53,16 @@ jobs:
           if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; fi
 
       - name: Run protocol unit tests
-        run: gradle --no-daemon testDebugUnitTest --info
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: Show test results on failure
+        if: failure()
+        run: |
+          echo "=== TEST FAILURE DETAILS ==="
+          find app/build -name "*.xml" -o -name "*.txt" | head -n 20 | xargs ls -lh || true
+          find app -name "TEST-*.xml" | xargs cat 2>&1 | head -n 500 || true
+          cat app/build/reports/tests/testDebugUnitTest/classes/com.example.iqoscontroller.IqosProtocolUnitTest.html 2>&1 | head -n 200 || true
+          ls -R app/build 2>&1 | head -n 100 || true
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug

@@ -5,6 +5,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  checks: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -63,6 +69,16 @@ jobs:
           find app -name "TEST-*.xml" 2>/dev/null | xargs cat 2>&1 | head -n 800 || true
           exit $EC
 
+      - name: Post test log to summary (on failure)
+        if: failure()
+        run: |
+          echo "### ❌ testDebugUnitTest failed" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          tail -n 300 /tmp/test_output.log >> $GITHUB_STEP_SUMMARY || echo "no log" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "::error::testDebugUnitTest failed — see summary for details"
+          tail -n 100 /tmp/test_output.log | sed 's/^/::error::/' || true
+
       - name: Post test log to PR (on failure)
         if: failure() && github.event_name == 'pull_request'
         uses: actions/github-script@v7
@@ -71,15 +87,16 @@ jobs:
             const fs = require('fs');
             let log = '';
             try { log = fs.readFileSync('/tmp/test_output.log', 'utf8'); } catch(e) { log = 'no log file'; }
-            // Truncate to GitHub comment limit
             if (log.length > 50000) log = log.slice(0, 50000) + '\n... truncated';
             const body = '### ❌ testDebugUnitTest failed\n\n```\n' + log + '\n```';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: body
-            });
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body
+              });
+            } catch(e) { console.log('comment failed', e); }
 
       - name: Upload test log (for diagnostics)
         if: always()

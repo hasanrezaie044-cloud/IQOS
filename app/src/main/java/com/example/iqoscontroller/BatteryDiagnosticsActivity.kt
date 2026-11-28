@@ -1,4 +1,5 @@
 package com.example.iqoscontroller
+import android.content.Context
 
 import android.os.Bundle
 import android.view.Gravity
@@ -170,7 +171,7 @@ class BatteryDiagnosticsActivity : AppCompatActivity() {
         }
     }
     private fun copyToClipboard(label: String, text: String) {
-        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
     }
 }

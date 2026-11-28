@@ -1,4 +1,5 @@
 package com.example.iqoscontroller
+import android.content.Context
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter

@@ -1,4 +1,5 @@
 package com.example.iqoscontroller
+import android.content.Context
 
 import android.app.AlertDialog
 import android.os.Bundle
@@ -157,7 +158,7 @@ class MaintenanceActivity : AppCompatActivity() {
         else { setBackgroundResource(R.drawable.shape_button_solid_teal); setTextColor(ContextCompat.getColor(context, R.color.iqos_dark_bg)) }
     }
     private fun copyToClipboard(label: String, text: String) {
-        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
     }
 }

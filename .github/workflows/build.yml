@@ -52,22 +52,31 @@ jobs:
           ls -lh keystore/ || true
           if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; fi
 
-      - name: Run protocol unit tests
-        run: gradle --no-daemon testDebugUnitTest
-
-      - name: Show test results on failure
-        if: failure()
+      - name: Run protocol unit tests (with log capture)
         run: |
-          echo "=== TEST FAILURE DETAILS ==="
-          find app/build -name "*.xml" -o -name "*.txt" | head -n 20 | xargs ls -lh || true
-          find app -name "TEST-*.xml" | xargs cat 2>&1 | head -n 500 || true
-          cat app/build/reports/tests/testDebugUnitTest/classes/com.example.iqoscontroller.IqosProtocolUnitTest.html 2>&1 | head -n 200 || true
-          ls -R app/build 2>&1 | head -n 100 || true
+          set +e
+          gradle --no-daemon testDebugUnitTest > /tmp/test_output.log 2>&1
+          EC=$?
+          cat /tmp/test_output.log
+          echo "Exit code: $EC"
+          # Also dump any XML results
+          find app/build -name "*.xml" -o -name "*.txt" 2>/dev/null | head -n 20 | xargs ls -lh 2>/dev/null || true
+          find app -name "TEST-*.xml" 2>/dev/null | xargs cat 2>&1 | head -n 800 || true
+          exit $EC
+
+      - name: Upload test log (for diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: /tmp/test_output.log
 
       - name: Build debug APK
+        if: success()
         run: gradle --no-daemon assembleDebug
 
       - name: Build release APK
+        if: success()
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -77,6 +86,7 @@ jobs:
         run: gradle --no-daemon assembleRelease
 
       - name: Verify APK version and package
+        if: success()
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           if [ ! -f "$APK" ]; then echo "Release APK not found!"; ls -R app/build/outputs; exit 1; fi
@@ -90,12 +100,14 @@ jobs:
           $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs $APK | head -n 20 || true
 
       - name: Upload debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Upload release APK (5.1.0)
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: IQOS-Controller-5.1.0-release

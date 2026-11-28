@@ -32,7 +32,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '8.13'
           cache-disabled: true
 
       - name: Restore release keystore from secrets (if available)
@@ -54,10 +54,14 @@ jobs:
       - name: Verify signing secrets presence (fail clearly if release needs them and they are missing)
         run: |
           if [ "${{ github.ref_name }}" = "main" ] && [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "::warning::Building on main without KEYSTORE_BASE64 — APK will be signed with debug key (fallback). For proper release signing, add the 4 secrets to the repository."
+            echo "::error::CRITICAL: Building on main without KEYSTORE_BASE64 — release APK would be signed with debug key! This MUST NOT be published as production. Add the 4 secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS) to repository secrets. Failing build to prevent accidental debug-signed production release."
+            exit 1
+          fi
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "::warning::No KEYSTORE_BASE64 — release APK will be signed with debug key (fallback for PR verification only — NOT for Cafe Bazaar publication)."
           fi
           ls -lh keystore/ || true
-          if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; else echo "no /tmp/release.keystore (using fallback)"; fi
+          if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; else echo "no /tmp/release.keystore (using fallback debug keystore)"; fi
 
       - name: Run protocol unit tests (with log capture)
         run: |
@@ -169,9 +173,9 @@ jobs:
           echo "Using build-tools $BT"
           $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep -E "package:|versionName|versionCode" || true
           $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "package: name='com.example.iqoscontroller'"
-          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionName='5.3.0'"
-          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionCode='14'"
-          echo "✅ Verified: com.example.iqoscontroller 5.3.0 (14)"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionName='5.4.0'"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionCode='15'"
+          echo "✅ Verified: com.example.iqoscontroller 5.4.0 (15)"
           $ANDROID_HOME/build-tools/$BT/apksigner verify --print-certs $APK | head -n 20 || true
 
       - name: Upload debug APK
@@ -181,11 +185,11 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Upload release APK (5.3.0)
+      - name: Upload release APK (5.4.0)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: IQOS-Controller-5.3.0-release
+          name: IQOS-Controller-5.4.0-release
           path: app/build/outputs/apk/release/*.apk
 
       - name: Upload test report

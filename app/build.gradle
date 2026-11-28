@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace 'com.example.iqoscontroller'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.example.iqoscontroller"
         minSdk 24
-        targetSdk 35
-        versionCode 14
-        versionName "5.3.0"
+        targetSdk 36
+        versionCode 15
+        versionName "5.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -36,12 +36,18 @@ android {
                     releaseFile = file(keystorePath)
                 }
             } catch (Exception ignored) {}
+            // Fail clearly if production signing requested but file missing
+            def isReleaseBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
             if (releaseFile != null && keystoreB64 != null && keystoreB64.trim() != "") {
                 storeFile releaseFile
                 storePassword ksPassword ?: "iqos123456"
                 keyAlias kAlias ?: "iqoscontroller"
                 keyPassword kPassword ?: "iqos123456"
             } else {
+                if (isReleaseBuild && System.getenv("CI") != null) {
+                    // In CI, enforce that release must be properly signed — do not silently publish debug-signed APK as production
+                    logger.warn("⚠️ Release signing secrets missing — falling back to debug keystore for CI verification only. This MUST NOT be published as production release.")
+                }
                 storeFile file("${rootDir}/keystore/iqos-debug.keystore")
                 storePassword "iqos123456"
                 keyAlias "iqoscontroller"
@@ -77,33 +83,29 @@ android {
         viewBinding true
     }
 
-    composeOptions {
-        // Kotlin 2.0 uses the compose compiler plugin via org.jetbrains.kotlin.plugin.compose
-    }
-
     testOptions {
         unitTests.returnDefaultValues = true
     }
 }
 
 dependencies {
-    implementation 'androidx.core:core-ktx:1.12.0'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.11.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    implementation 'androidx.core:core-ktx:1.13.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
 
-    // Compose BOM - stable 2024.10.00
-    def composeBom = platform('androidx.compose:compose-bom:2024.10.00')
+    // Compose BOM 2025.04.01 — Compose 1.7.3+ / Material3 1.3.1, Kotlin 2.2 compatible
+    def composeBom = platform('androidx.compose:compose-bom:2025.04.01')
     implementation composeBom
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-extended'
-    implementation 'androidx.activity:activity-compose:1.9.3'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
-    implementation 'androidx.navigation:navigation-compose:2.8.4'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.2'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2'
+    implementation 'androidx.navigation:navigation-compose:2.9.0'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20231013'

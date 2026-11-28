@@ -19,7 +19,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Android SDK is preinstalled on ubuntu-latest; try setup-android but don't fail if unavailable
       - name: Set up Android SDK (optional)
         uses: android-actions/setup-android@v3
         continue-on-error: true
@@ -28,6 +27,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.5'
+          cache-disabled: true
 
       - name: Restore release keystore from secrets (if available)
         env:
@@ -53,7 +53,7 @@ jobs:
           if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; fi
 
       - name: Run protocol unit tests
-        run: gradle --no-daemon testDebugUnitTest
+        run: gradle --no-daemon testDebugUnitTest --info
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug

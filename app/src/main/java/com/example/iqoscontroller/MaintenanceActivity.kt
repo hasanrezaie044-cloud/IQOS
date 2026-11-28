@@ -1,5 +1,4 @@
 package com.example.iqoscontroller
-import android.content.Context
 
 import android.app.AlertDialog
 import android.os.Bundle
@@ -56,15 +55,15 @@ class MaintenanceActivity : AppCompatActivity() {
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             lp.topMargin = dp(12); layoutParams = lp
         }
-        historyCard.addView(TextView(context).apply { text = "تاریخچه نگهداری"; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) })
+        historyCard.addView(TextView(this@MaintenanceActivity).apply { text = "تاریخچه نگهداری"; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@MaintenanceActivity, R.color.text_primary)) })
         val entries = manager.getEntries()
         if (entries.isEmpty()) {
-            historyCard.addView(TextView(context).apply { text = "هنوز سابقه‌ای وجود ندارد."; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); setPadding(0, dp(6), 0, 0) })
+            historyCard.addView(TextView(this@MaintenanceActivity).apply { text = "هنوز سابقه‌ای وجود ندارد."; textSize = 11f; setTextColor(ContextCompat.getColor(this@MaintenanceActivity, R.color.text_muted)); setPadding(0, dp(6), 0, 0) })
         } else {
             entries.take(30).forEach { e ->
-                val line = TextView(context).apply {
+                val line = TextView(this@MaintenanceActivity).apply {
                     text = "${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(e.timestamp))} — ${e.type} ${if (e.notes.isNotBlank()) "(${e.notes})" else ""}"
-                    textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); setPadding(0, dp(4), 0, dp(4))
+                    textSize = 11f; setTextColor(ContextCompat.getColor(this@MaintenanceActivity, R.color.text_secondary)); setPadding(0, dp(4), 0, dp(4))
                 }
                 line.setOnLongClickListener {
                     AlertDialog.Builder(this@MaintenanceActivity).setTitle("حذف").setMessage("حذف این سابقه؟").setPositiveButton("حذف") { _, _ -> manager.deleteEntry(e.id); recreate() }.setNegativeButton("لغو", null).show()
@@ -83,11 +82,11 @@ class MaintenanceActivity : AppCompatActivity() {
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             lp.topMargin = dp(12); layoutParams = lp
         }
-        remCard.addView(TextView(context).apply { text = "یادآورها"; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) })
+        remCard.addView(TextView(this@MaintenanceActivity).apply { text = "یادآورها"; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@MaintenanceActivity, R.color.text_primary)) })
         manager.getReminders().forEach { r ->
-            remCard.addView(TextView(context).apply {
+            remCard.addView(TextView(this@MaintenanceActivity).apply {
                 text = "${r.title} — هر ${r.intervalDays} روز — ${if (r.enabled) "فعال" else "غیرفعال"} — آخرین: ${r.lastDoneAt?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it)) } ?: "—"}"
-                textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); setPadding(0, dp(4), 0, 0)
+                textSize = 11f; setTextColor(ContextCompat.getColor(this@MaintenanceActivity, R.color.text_secondary)); setPadding(0, dp(4), 0, 0)
             })
         }
         container.addView(remCard)
@@ -158,7 +157,7 @@ class MaintenanceActivity : AppCompatActivity() {
         else { setBackgroundResource(R.drawable.shape_button_solid_teal); setTextColor(ContextCompat.getColor(context, R.color.iqos_dark_bg)) }
     }
     private fun copyToClipboard(label: String, text: String) {
-        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
         cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
     }
 }

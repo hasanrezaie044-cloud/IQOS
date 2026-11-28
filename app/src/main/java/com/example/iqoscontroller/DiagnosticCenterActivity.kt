@@ -1,5 +1,4 @@
 package com.example.iqoscontroller
-import android.content.Context
 
 import android.os.Bundle
 import android.view.View
@@ -25,7 +24,7 @@ class DiagnosticCenterActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         store = DiagnosticStore(this)
 
-        val root = ScrollView(this).apply { setBackgroundColor(ContextCompat.getColor(this, R.color.iqos_dark_bg)) }
+        val root = ScrollView(this).apply { setBackgroundColor(ContextCompat.getColor(context, R.color.iqos_dark_bg)) }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(24))
@@ -76,7 +75,7 @@ class DiagnosticCenterActivity : AppCompatActivity() {
             val pill = TextView(this).apply {
                 text = sev.labelFa; textSize = 10f
                 setPadding(dp(10), dp(8), dp(10), dp(8))
-                setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
                 setBackgroundResource(if (currentFilter == sev) R.drawable.shape_filter_pill_selected else R.drawable.shape_filter_pill_unselected)
                 setOnClickListener {
                     currentFilter = if (currentFilter == sev) null else sev
@@ -134,10 +133,10 @@ class DiagnosticCenterActivity : AppCompatActivity() {
             lp.topMargin = dp(12); layoutParams = lp
         }
         if (events.isEmpty()) {
-            box.addView(TextView(this).apply { text = "هیچ رویدادی برای این فیلتر وجود ندارد."; textSize = 11f; setTextColor(ContextCompat.getColor(this, R.color.text_muted)) })
+            box.addView(TextView(this).apply { text = "هیچ رویدادی برای این فیلتر وجود ندارد."; textSize = 11f; setTextColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.text_muted)) })
             return box
         }
-        box.addView(TextView(this).apply { text = "خط زمانی (${events.size} رویداد)"; textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this, R.color.text_primary)) })
+        box.addView(TextView(this).apply { text = "خط زمانی (${events.size} رویداد)"; textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.text_primary)) })
         events.take(80).forEach { e ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -153,16 +152,16 @@ class DiagnosticCenterActivity : AppCompatActivity() {
                 text = "${e.severity.labelFa} • ${e.category} • ${dateFmt.format(Date(e.timestamp))}"
                 textSize = 10f; setTextColor(android.graphics.Color.parseColor(dotColor))
             })
-            row.addView(TextView(this).apply { text = e.title; textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this, R.color.text_primary)) })
-            row.addView(TextView(this).apply { text = e.detail; textSize = 11f; setTextColor(ContextCompat.getColor(this, R.color.text_secondary)) })
+            row.addView(TextView(this).apply { text = e.title; textSize = 12f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.text_primary)) })
+            row.addView(TextView(this).apply { text = e.detail; textSize = 11f; setTextColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.text_secondary)) })
             e.troubleshooting?.let { fix ->
-                row.addView(TextView(this).apply { text = "راهکار: $fix"; textSize = 10f; setTextColor(ContextCompat.getColor(this, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
+                row.addView(TextView(this).apply { text = "راهکار: $fix"; textSize = 10f; setTextColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
             }
-            val divider = View(this).apply { setBackgroundColor(ContextCompat.getColor(this, R.color.divider_color)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(6) } }
+            val divider = View(this).apply { setBackgroundColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.divider_color)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(6) } }
             row.addView(divider)
             box.addView(row)
         }
-        if (events.size > 80) box.addView(TextView(this).apply { text = "… و ${events.size - 80} رویداد دیگر (در CSV کامل موجود است)"; textSize = 10f; setTextColor(ContextCompat.getColor(this, R.color.text_muted)); setPadding(0, dp(6), 0, 0) })
+        if (events.size > 80) box.addView(TextView(this).apply { text = "… و ${events.size - 80} رویداد دیگر (در CSV کامل موجود است)"; textSize = 10f; setTextColor(ContextCompat.getColor(this@DiagnosticCenterActivity, R.color.text_muted)); setPadding(0, dp(6), 0, 0) })
         return box
     }
 
@@ -182,8 +181,8 @@ class DiagnosticCenterActivity : AppCompatActivity() {
     private fun makeHeader(t: String, s: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(4), dp(8), dp(4), dp(12))
-        addView(TextView(this).apply { text = t; textSize = 18f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this, R.color.text_primary)) })
-        addView(TextView(this).apply { text = s; textSize = 11f; setTextColor(ContextCompat.getColor(this, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
+        addView(TextView(context).apply { text = t; textSize = 18f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) })
+        addView(TextView(context).apply { text = s; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
     }
     private fun makeCard(title: String, body: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -191,17 +190,17 @@ class DiagnosticCenterActivity : AppCompatActivity() {
         setPadding(dp(16), dp(14), dp(16), dp(14))
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.topMargin = dp(10); layoutParams = lp
-        addView(TextView(this).apply { text = title; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this, R.color.text_primary)) })
-        addView(TextView(this).apply { text = body; textSize = 11f; setTextColor(ContextCompat.getColor(this, R.color.text_secondary)); setPadding(0, dp(6), 0, 0) })
+        addView(TextView(context).apply { text = title; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) })
+        addView(TextView(context).apply { text = body; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); setPadding(0, dp(6), 0, 0) })
     }
     private fun makeButton(label: String, outline: Boolean = false) = androidx.appcompat.widget.AppCompatButton(this).apply {
         text = label; textSize = 12f
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)); lp.topMargin = dp(12); layoutParams = lp
-        if (outline) { setBackgroundResource(R.drawable.shape_button_outline); setTextColor(ContextCompat.getColor(this, R.color.text_primary)) }
-        else { setBackgroundResource(R.drawable.shape_button_solid_teal); setTextColor(ContextCompat.getColor(this, R.color.iqos_dark_bg)) }
+        if (outline) { setBackgroundResource(R.drawable.shape_button_outline); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) }
+        else { setBackgroundResource(R.drawable.shape_button_solid_teal); setTextColor(ContextCompat.getColor(context, R.color.iqos_dark_bg)) }
     }
     private fun copyToClipboard(label: String, text: String) {
-        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
         cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
     }
 }

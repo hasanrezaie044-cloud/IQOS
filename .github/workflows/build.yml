@@ -59,10 +59,27 @@ jobs:
           EC=$?
           cat /tmp/test_output.log
           echo "Exit code: $EC"
-          # Also dump any XML results
           find app/build -name "*.xml" -o -name "*.txt" 2>/dev/null | head -n 20 | xargs ls -lh 2>/dev/null || true
           find app -name "TEST-*.xml" 2>/dev/null | xargs cat 2>&1 | head -n 800 || true
           exit $EC
+
+      - name: Post test log to PR (on failure)
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('/tmp/test_output.log', 'utf8'); } catch(e) { log = 'no log file'; }
+            // Truncate to GitHub comment limit
+            if (log.length > 50000) log = log.slice(0, 50000) + '\n... truncated';
+            const body = '### ❌ testDebugUnitTest failed\n\n```\n' + log + '\n```';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: body
+            });
 
       - name: Upload test log (for diagnostics)
         if: always()

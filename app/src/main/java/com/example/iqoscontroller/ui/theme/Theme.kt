@@ -12,29 +12,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val LightColors = lightColorScheme(
-    primary = Indigo800,
+    primary = Midnight800,
     onPrimary = Color.White,
     primaryContainer = Indigo100,
-    onPrimaryContainer = Indigo900,
+    onPrimaryContainer = Midnight900,
     secondary = Stone600,
     onSecondary = Color.White,
-    secondaryContainer = Stone200,
+    secondaryContainer = Stone300,
     onSecondaryContainer = Graphite800,
     tertiary = Indigo400,
     onTertiary = Color.White,
     tertiaryContainer = Indigo50,
-    onTertiaryContainer = Indigo900,
+    onTertiaryContainer = Midnight900,
     error = StatusError,
     onError = Color.White,
     errorContainer = StatusErrorLight,
-    onErrorContainer = Color(0xFF6B2A20),
+    onErrorContainer = Color(0xFF4A1A10),
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
-    surfaceDim = Stone200,
+    surfaceDim = Stone300,
     surfaceBright = Color.White,
     surfaceContainer = Color.White,
     surfaceContainerHigh = Stone100,
@@ -43,28 +43,28 @@ private val LightColors = lightColorScheme(
     surfaceContainerLowest = Color.White,
     outline = LightOutline,
     outlineVariant = LightOutlineVariant,
-    scrim = Color(0x990F1419),
-    inverseSurface = Graphite900,
+    scrim = Color(0x990C1117),
+    inverseSurface = Midnight900,
     inverseOnSurface = Stone100,
     inversePrimary = Indigo200
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Indigo200,
-    onPrimary = Indigo900,
-    primaryContainer = Indigo700,
+    primary = Color(0xFFB8C9E8),
+    onPrimary = Midnight900,
+    primaryContainer = Midnight700,
     onPrimaryContainer = Indigo100,
     secondary = Stone400,
-    onSecondary = Graphite900,
+    onSecondary = Midnight900,
     secondaryContainer = Graphite700,
-    onSecondaryContainer = Stone200,
-    tertiary = Indigo300,
-    onTertiary = Indigo900,
-    tertiaryContainer = Indigo800,
+    onSecondaryContainer = Stone300,
+    tertiary = Color(0xFF9AB0D0),
+    onTertiary = Midnight900,
+    tertiaryContainer = Midnight800,
     onTertiaryContainer = Indigo100,
     error = Color(0xFFE8A090),
-    onError = Color(0xFF4A1A10),
-    errorContainer = Color(0xFF5A2A1A),
+    onError = Color(0xFF3D1208),
+    errorContainer = Color(0xFF4A1A10),
     onErrorContainer = Color(0xFFF5E6E3),
     background = DarkBackground,
     onBackground = DarkOnBackground,
@@ -72,25 +72,25 @@ private val DarkColors = darkColorScheme(
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceDim = Graphite900,
-    surfaceBright = Graphite700,
+    surfaceDim = Midnight900,
+    surfaceBright = Graphite600,
     surfaceContainer = Graphite800,
     surfaceContainerHigh = Graphite700,
     surfaceContainerHighest = Graphite600,
-    surfaceContainerLow = Graphite800,
-    surfaceContainerLowest = Graphite900,
+    surfaceContainerLow = Midnight900,
+    surfaceContainerLowest = Midnight900,
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     scrim = Color(0x99000000),
-    inverseSurface = Stone100,
-    inverseOnSurface = Graphite900,
-    inversePrimary = Indigo800
+    inverseSurface = Stone300,
+    inverseOnSurface = Midnight900,
+    inversePrimary = Midnight800
 )
 
 @Composable
 fun IQOSTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // premium fixed palette, not wallpaper-derived
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -101,7 +101,6 @@ fun IQOSTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
-
     MaterialTheme(
         colorScheme = colorScheme,
         typography = AppTypography,

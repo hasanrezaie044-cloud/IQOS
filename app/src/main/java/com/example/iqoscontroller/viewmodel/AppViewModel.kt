@@ -1,21 +1,11 @@
 package com.example.iqoscontroller.viewmodel
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import com.example.iqoscontroller.BackupManager
-import com.example.iqoscontroller.DeviceRegistry
-import com.example.iqoscontroller.DeviceSnapshot
-import com.example.iqoscontroller.DeviceState
-import com.example.iqoscontroller.IqosConnectionManager
-import com.example.iqoscontroller.IqosTransport
-import com.example.iqoscontroller.SettingsManager
-import com.example.iqoscontroller.UsageTracker
+import com.example.iqoscontroller.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -47,6 +37,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _weeklyTrend = MutableStateFlow(usageTracker.getLast7DaysTrend())
     val weeklyTrend: StateFlow<List<UsageTracker.DailyBar>> = _weeklyTrend.asStateFlow()
 
+    // Operation state for Sensors control center
+    private val _pendingOperations = MutableStateFlow<Set<String>>(emptySet())
+    val pendingOperations: StateFlow<Set<String>> = _pendingOperations.asStateFlow()
+
+    private val _lastCommandResult = MutableStateFlow<CommandResult?>(null)
+    val lastCommandResult: StateFlow<CommandResult?> = _lastCommandResult.asStateFlow()
+
+    private val _lastError = MutableStateFlow<String?>(null)
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
     val settings: SettingsManager get() = settingsManager
     val registry: DeviceRegistry get() = deviceRegistry
     val backup: BackupManager get() = backupManager
@@ -60,6 +60,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             _transportType.value = transportType
             _snapshot.value = connectionManager.snapshot
             _rssi.value = connectionManager.snapshot.rssi
+            if (state == DeviceState.DISCONNECTED) {
+                // Clear pending on disconnect — operation cannot complete
+                if (_pendingOperations.value.isNotEmpty()) {
+                    _pendingOperations.value = emptySet()
+                    _lastError.value = "اتصال قطع شد — عملیات ناتمام ماند"
+                }
+            }
         }
         override fun onSnapshotUpdated(snapshot: DeviceSnapshot) {
             _snapshot.value = snapshot
@@ -77,6 +84,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         override fun onError(message: String) {
             _snapshot.value = connectionManager.snapshot
+            _lastError.value = message
+        }
+        override fun onCommandResult(result: CommandResult) {
+            _lastCommandResult.value = result
+            // Remove from pending — result tag matches VerifiedWrite tag
+            _pendingOperations.value = _pendingOperations.value - result.tag
+            // Refresh snapshot after confirmed operations
+            _snapshot.value = connectionManager.snapshot
+            if (!result.isSuccess) {
+                _lastError.value = result.messageFa()
+            }
         }
     }
 
@@ -104,26 +122,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
-    fun requestPermissionsAndConnect(onNeedPermission: () -> Unit) {
-        // Actual permission logic handled in Activity; ViewModel just triggers connect if already granted
-    }
-
+    // --- Connection ---
     fun startConnection() {
         connectionManager.startConnection()
     }
-
     fun disconnect() {
         connectionManager.disconnect()
     }
-
     fun connectToDevice(address: String) {
         connectionManager.connectToDevice(address)
     }
-
     fun refreshFullSnapshot() {
         connectionManager.refreshFullSnapshot()
     }
-
     fun getHourlyBreakdown(dateKey: String) = usageTracker.getHourlyBreakdownForDate(dateKey)
     fun getTodaySessions() = usageTracker.getTodaySessions()
     fun getPeakInsight() = usageTracker.getPeakHourInsight()
@@ -131,4 +142,102 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         usageTracker.resetHistory()
         refreshUsage()
     }
+    fun clearLastResult() {
+        _lastCommandResult.value = null
+        _lastError.value = null
+    }
+
+    // --- Device Controls (Sensors Control Center) ---
+    // Each follows 10-step workflow: read current, allow change, send, verify, show state, prevent duplicate, handle disconnect, refresh, explain limitations
+
+    private fun submitOperation(tag: String, block: () -> Unit) {
+        if (_pendingOperations.value.contains(tag)) return // prevent duplicate
+        if (!connectionManager.isConnected()) {
+            _lastCommandResult.value = CommandResult(tag, tag, CommandResult.Status.NOT_CONNECTED, "دستگاه متصل نیست")
+            return
+        }
+        _pendingOperations.value = _pendingOperations.value + tag
+        _lastError.value = null
+        try {
+            block()
+        } catch (e: Exception) {
+            _pendingOperations.value = _pendingOperations.value - tag
+            _lastError.value = e.message
+        }
+    }
+
+    fun setSmartGesture(enabled: Boolean) = submitOperation("SmartGesture") {
+        // Check capability
+        val model = connectionManager.snapshot.model
+        if (!model.supports(IqosCapability.SMART_GESTURE) && model != IqosDeviceModel.UNKNOWN) {
+            _lastCommandResult.value = CommandResult("SmartGesture", "ژست هوشمند", CommandResult.Status.UNSUPPORTED, "این مدل از این قابلیت پشتیبانی نمی‌کند")
+            _pendingOperations.value = _pendingOperations.value - "SmartGesture"
+            return@submitOperation
+        }
+        connectionManager.setSmartGesture(enabled)
+    }
+
+    fun setAutoStart(enabled: Boolean) = submitOperation("AutoStart") {
+        val model = connectionManager.snapshot.model
+        if (!model.supports(IqosCapability.AUTO_START) && model != IqosDeviceModel.UNKNOWN) {
+            _lastCommandResult.value = CommandResult("AutoStart", "روشن شدن خودکار", CommandResult.Status.UNSUPPORTED, "این مدل از این قابلیت پشتیبانی نمی‌کند")
+            _pendingOperations.value = _pendingOperations.value - "AutoStart"
+            return@submitOperation
+        }
+        connectionManager.setAutoStart(enabled)
+    }
+
+    fun setPauseMode(enabled: Boolean) = submitOperation("PauseMode") {
+        val model = connectionManager.snapshot.model
+        if (!model.supports(IqosCapability.PAUSE_MODE) && model != IqosDeviceModel.UNKNOWN) {
+            _lastCommandResult.value = CommandResult("PauseMode", "حالت توقف", CommandResult.Status.UNSUPPORTED, "این مدل از این قابلیت پشتیبانی نمی‌کند")
+            _pendingOperations.value = _pendingOperations.value - "PauseMode"
+            return@submitOperation
+        }
+        connectionManager.setPauseMode(enabled)
+    }
+
+    fun setFlexPuff(enabled: Boolean) = submitOperation("FlexPuff") {
+        val model = connectionManager.snapshot.model
+        if (!model.supports(IqosCapability.FLEX_PUFF) && model != IqosDeviceModel.UNKNOWN) {
+            _lastCommandResult.value = CommandResult("FlexPuff", "فلکس‌پاف", CommandResult.Status.UNSUPPORTED, "این مدل از این قابلیت پشتیبانی نمی‌کند")
+            _pendingOperations.value = _pendingOperations.value - "FlexPuff"
+            return@submitOperation
+        }
+        connectionManager.setFlexPuff(enabled)
+    }
+
+    fun setFlexBattery(eco: Boolean) = submitOperation("FlexBattery") {
+        val model = connectionManager.snapshot.model
+        if (!model.supports(IqosCapability.FLEX_BATTERY) && model != IqosDeviceModel.UNKNOWN) {
+            _lastCommandResult.value = CommandResult("FlexBattery", "حالت فلکس‌باتری", CommandResult.Status.UNSUPPORTED, "این مدل از این قابلیت پشتیبانی نمی‌کند")
+            _pendingOperations.value = _pendingOperations.value - "FlexBattery"
+            return@submitOperation
+        }
+        connectionManager.setFlexBattery(eco)
+    }
+
+    fun setBrightness(high: Boolean) = submitOperation("Brightness") {
+        connectionManager.setBrightness(high)
+    }
+
+    fun setVibrationBurst(on: Boolean) = submitOperation("FindMyDevice") {
+        connectionManager.setVibrationBurst(on)
+    }
+
+    fun setDeviceLock(locked: Boolean) = submitOperation("DeviceLock") {
+        connectionManager.setDeviceLock(locked)
+    }
+
+    fun setVibrationSettings(
+        whenHeatingStart: Boolean,
+        whenStartingToUse: Boolean,
+        whenPuffEnd: Boolean,
+        whenManuallyTerminated: Boolean,
+        whenChargeStart: Boolean?
+    ) = submitOperation("VibrationSettings") {
+        connectionManager.setVibrationSettings(whenHeatingStart, whenStartingToUse, whenPuffEnd, whenManuallyTerminated, whenChargeStart)
+    }
+
+    fun isPending(tag: String): Boolean = _pendingOperations.value.contains(tag)
 }

@@ -7,9 +7,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Destination(val route: String, val titleFa: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     object Home : Destination("home", "خانه", Icons.Outlined.Home, Icons.Filled.Home)
-    object Stats : Destination("history", "آمار", Icons.Outlined.BarChart, Icons.Filled.BarChart)
-    object Device : Destination("sensors", "دستگاه", Icons.Outlined.Tune, Icons.Filled.Tune)
-    object Store : Destination("settings", "فروشگاه", Icons.Outlined.Storefront, Icons.Filled.Storefront)
+    // Sensors → دستگاه, History → آمار, Settings → فروشگاه (matches approved screenshot)
+    object Sensors : Destination("sensors", "دستگاه", Icons.Outlined.Tune, Icons.Filled.Tune)
+    object History : Destination("history", "آمار", Icons.Outlined.BarChart, Icons.Filled.BarChart)
+    object Settings : Destination("settings", "فروشگاه", Icons.Outlined.Storefront, Icons.Filled.Storefront)
+
+    // New canonical names (aliases) for readability — same routes
+    companion object {
+        val Device: Destination get() = Sensors
+        val Stats: Destination get() = History
+        val Store: Destination get() = Settings
+    }
 }
 
-val BottomDestinations = listOf(Destination.Home, Destination.Stats, Destination.Device, Destination.Store)
+val BottomDestinations = listOf(Destination.Home, Destination.History, Destination.Sensors, Destination.Settings)

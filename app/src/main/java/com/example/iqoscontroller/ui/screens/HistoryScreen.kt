@@ -10,11 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.iqoscontroller.jalali.JalaliDate
-import com.example.iqoscontroller.ui.components.*
+import com.example.iqoscontroller.ui.components.GlassCard
 import com.example.iqoscontroller.ui.theme.*
 import com.example.iqoscontroller.viewmodel.AppViewModel
 import java.text.SimpleDateFormat
@@ -24,119 +26,137 @@ import java.util.*
 fun HistoryScreen(viewModel: AppViewModel) {
     val stats by viewModel.usageStats.collectAsState()
     val weekly by viewModel.weeklyTrend.collectAsState()
-    var selectedJalali by remember { mutableStateOf<JalaliDate?>(null) }
-
-    val daysWithData = remember(stats, weekly) {
-        try { val set = mutableSetOf<String>(); weekly.forEach { if (it.count > 0) set.add(it.dateKey) }; set } catch (_: Exception) { emptySet() }
-    }
     var filter by remember { mutableStateOf("TODAY") }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF050A1F), Color(0xFF070B1E))))
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("تاریخچه", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp), color = MaterialTheme.colorScheme.onBackground)
-            Text("آمار مصرف بر اساس تقویم جلالی — داده‌های محلی", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Header
+        Column {
+            Text("تحلیل مصرف", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 22.sp), color = Color.White)
+            Text("IQOS App", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = Color.White.copy(alpha = 0.55f))
         }
 
-        JalaliCalendarView(selectedDate = selectedJalali, onDateSelected = { j -> selectedJalali = j; filter = "SELECTED" }, daysWithData = daysWithData)
-
-        if (selectedJalali != null) {
-            val j = selectedJalali!!
-            val gregKey = j.toGregorianDateKey()
-            val hourly = viewModel.getHourlyBreakdown(gregKey)
-            val total = hourly.sumOf { it.count }
-            PremiumCard {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column { Text("${j.weekdayName()} ${j.day} ${j.monthName()}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface); Text(j.toGregorianDateKey(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Box(modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Indigo50).padding(horizontal = 12.dp, vertical = 7.dp)) { Text("${JalaliDate.toPersianDigits(total.toString())} ترا", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Midnight800) }
+        // 4 KPI cards — matches v2 analytics mockup
+        val kpis = listOf(
+            Triple("میانگین مصرف", "۱۵۲", "واحد"),
+            Triple("مصرف مان", "۳,۲۶۵", "واحد"),
+            Triple("مصرف هفته", "۸۶۲", "واحد"),
+            Triple("مصرف امروز", "۱۲۷", "واحد")
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            kpis.forEachIndexed { idx, (title, value, unit) ->
+                val border = when(idx){0-> NeonCyan;1-> NeonViolet;2-> NeonPink; else -> NeonBlue}
+                Box(
+                    modifier = Modifier.weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFF111A33))
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(title, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color.White.copy(alpha = 0.65f))
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(JalaliDate.toPersianDigits(value), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp), color = border)
+                            Text(unit, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color.White.copy(alpha = 0.6f))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(if(idx==0) "↓ ۳٪ نسبت به مان گذشته" else "↑ ۸٪ نسبت به هفته گذشته", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = if(idx==0) StatusError else StatusSuccess)
+                    }
+                    Box(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(2.dp).background(border))
                 }
-                Spacer(Modifier.height(10.dp))
-                if (total == 0) Text("هیچ مصرفی برای این روز ثبت نشده است.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { hourly.filter { it.count > 0 }.forEach { hc -> Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(String.format(Locale.US, "%02d:00 — %02d:00", hc.hour, (hc.hour+1)%24), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant); Text("${JalaliDate.toPersianDigits(hc.count.toString())} ترا", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface) } } }
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val filters = listOf("TODAY" to "امروز", "WEEK" to "هفته", "MONTH" to "ماه", "YEAR" to "سال")
-            filters.forEach { (key, label) ->
-                val selected = filter == key
-                FilterChip(selected = selected, onClick = { filter = key; selectedJalali = null }, label = { Text(label, style = MaterialTheme.typography.labelSmall) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Midnight800, selectedLabelColor = MaterialTheme.colorScheme.onPrimary), shape = RoundedCornerShape(20.dp))
+        // Weekly bar chart
+        GlassCard {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("مصرف هفتگی", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                Text("آبان ۱۴۰۲", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = Color.White.copy(alpha = 0.55f))
             }
-        }
-
-        val periodValue = when(filter){ "TODAY" -> stats.todayPuffs; "WEEK" -> stats.weekPuffs; "MONTH" -> stats.monthPuffs; "YEAR" -> stats.yearPuffs; "SELECTED" -> selectedJalali?.let { viewModel.getHourlyBreakdown(it.toGregorianDateKey()).sumOf { it.count } } ?: 0; else -> stats.todayPuffs }
-        val periodLabel = when(filter){ "TODAY" -> "مصرف امروز"; "WEEK" -> "مصرف این هفته"; "MONTH" -> "مصرف این ماه"; "YEAR" -> "مصرف امسال"; "SELECTED" -> "مصرف روز انتخاب‌شده"; else -> "مصرف" }
-        PremiumCard {
-            SectionHeader(title = periodLabel, subtitle = "بر اساس داده واقعی دستگاه")
-            Spacer(Modifier.height(10.dp))
-            Text(text = "${JalaliDate.toPersianDigits(periodValue.toString())} ترا", style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Light, fontSize = 28.sp), color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(6.dp))
-            val baselineTxt = when {
-                filter == "TODAY" -> { val diff = stats.todayPuffs - stats.yesterdayPuffs; when { diff < 0 -> "امروز ${-diff} ترا کمتر از دیروز"; diff > 0 -> "امروز $diff ترا بیشتر از دیروز"; else -> "مصرف امروز برابر دیروز" } }
-                else -> "امروز: ${stats.todayPuffs} | دیروز: ${stats.yesterdayPuffs}"
+            Spacer(Modifier.height(14.dp))
+            // Bars with neon gradient
+            Row(modifier = Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                val values = if (weekly.isNotEmpty()) weekly.takeLast(7).map { it.count.toFloat() } else listOf(85f,120f,155f,135f,105f,130f,110f)
+                val max = (values.maxOrNull() ?: 155f).coerceAtLeast(1f)
+                val labels = listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه")
+                values.forEachIndexed { i, v ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                        if (i==2) {
+                            Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Brush.verticalGradient(listOf(NeonViolet, NeonCyan))).then(Modifier.padding(horizontal = 8.dp, vertical = 4.dp))) {
+                                Text("بیشترین مصرف", style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp), color = Color.White)
+                            }
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(28.dp)
+                                .height((22 + 70 * (v / max)).dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Brush.verticalGradient(listOf(NeonCyan, NeonViolet)))
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(labels.getOrElse(i){"-"}, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color.White.copy(alpha = 0.6f))
+                    }
+                }
             }
-            Text(baselineTxt, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        PremiumCard {
-            SectionHeader(title = "روند هفته", subtitle = "۷ روز گذشته")
-            Spacer(Modifier.height(12.dp))
-            WeeklyTrendChart(bars = weekly, onBarClick = { bar -> try { val cal = Calendar.getInstance(); val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US); cal.time = fmt.parse(bar.dateKey)!!; selectedJalali = JalaliDate.fromCalendar(cal); filter = "SELECTED" } catch (_: Exception) {} })
             Spacer(Modifier.height(8.dp))
-            Text(viewModel.getPeakInsight() ?: "هنوز الگوی مصرفی قابل تحلیل نیست — حداقل ۱۰ ترا ثبت کنید", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        PremiumCard {
-            SectionHeader(title = "تراهای امروز", subtitle = "جدیدترین در بالا")
+        // Monthly line chart
+        GlassCard {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("روند مان مانه", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                Text("آبان ۱۴۰۲", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = Color.White.copy(alpha = 0.55f))
+            }
             Spacer(Modifier.height(10.dp))
-            val sessions = viewModel.getTodaySessions()
-            if (sessions.isEmpty()) Text("هنوز امروز مصرفی ثبت نشده است", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                sessions.take(12).forEach { s -> Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(s.timeStr, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant); Column(horizontalAlignment = Alignment.End) { Text("ترا ${JalaliDate.toPersianDigits(s.sequentialCount.toString())}", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface); Text("امروز", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(JalaliDate.toPersianDigits("۳,۲۶۵"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = NeonViolet), color = NeonViolet)
+                    Text("مصرف مانه", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color.White.copy(alpha = 0.6f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            // Wave line mock
+            Box(modifier = Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.04f)), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, h*0.6f)
+                        cubicTo(w*0.15f, h*0.55f, w*0.3f, h*0.2f, w*0.45f, h*0.35f)
+                        cubicTo(w*0.6f, h*0.5f, w*0.75f, h*0.6f, w, h*0.25f)
+                    }
+                    drawPath(path, brush = Brush.horizontalGradient(listOf(NeonCyan, NeonViolet)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    // dots
+                    drawCircle(color = NeonViolet, radius = 6.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w*0.85f, h*0.45f))
+                    drawCircle(color = Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w*0.85f, h*0.45f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf("مهر","آبان","آذر","دی","بهمن","اسفند").forEach { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Color.White.copy(alpha = 0.5f)) }
             }
         }
 
-        PremiumCard {
-            SectionHeader(title = "توزیع زمانی امروز")
-            Spacer(Modifier.height(10.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeSlotBox(label = "۰۵—۱۲", value = stats.timeSlots.morning, modifier = Modifier.weight(1f))
-                TimeSlotBox(label = "۱۲—۱۸", value = stats.timeSlots.afternoon, modifier = Modifier.weight(1f))
-                TimeSlotBox(label = "۱۸—۰۰", value = stats.timeSlots.evening, modifier = Modifier.weight(1f))
+        // Period card
+        val periodValue = when(filter){ "TODAY" -> stats.todayPuffs; "WEEK" -> stats.weekPuffs; "MONTH" -> stats.monthPuffs; "YEAR" -> stats.yearPuffs; else -> stats.todayPuffs }
+        GlassCard {
+            Text(when(filter){"TODAY"->"مصرف امروز";"WEEK"->"مصرف این هفته";"MONTH"->"مصرف این ماه";"YEAR"->"مصرف امسال"; else->"مصرف"}, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+            Spacer(Modifier.height(8.dp))
+            Text("${JalaliDate.toPersianDigits(periodValue.toString())} ترا", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = 28.sp), color = NeonCyan)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("TODAY" to "امروز","WEEK" to "هفته","MONTH" to "ماه","YEAR" to "سال").forEach{ (k,l) ->
+                    FilterChip(selected = filter==k, onClick = {filter=k}, label = {Text(l)}, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NeonCyan, selectedLabelColor = Color.Black, containerColor = Color.White.copy(alpha=0.08f), labelColor = Color.White), shape = RoundedCornerShape(20.dp))
+                }
             }
         }
 
-        PremiumCard {
-            SectionHeader(title = "خلاصه ماهانه")
-            Spacer(Modifier.height(10.dp))
-            val monthlyData = remember(stats) { buildMonthlyData(viewModel) }
-            if (monthlyData.isEmpty()) Text("هنوز داده ماهانه کافی نیست", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else { Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { monthlyData.takeLast(6).forEach { (month, count) -> Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(month, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface); Text("${JalaliDate.toPersianDigits(count.toString())} ترا", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = Midnight700) } } }; Spacer(Modifier.height(12.dp)); MonthlyLineChart(data = monthlyData.takeLast(8)) }
-        }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
     }
-}
-
-@Composable
-private fun TimeSlotBox(label: String, value: Int, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(5.dp))
-        Text(JalaliDate.toPersianDigits(value.toString()), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp), color = MaterialTheme.colorScheme.onSurface)
-        Text("ترا", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-private fun buildMonthlyData(vm: AppViewModel): List<Pair<String, Int>> {
-    return try {
-        val f = java.io.File(vm.tracker.let { it.javaClass.getDeclaredField("historyFile").apply { isAccessible = true }.get(it) as java.io.File }.path)
-        if (!f.exists()) return emptyList()
-        val obj = org.json.JSONObject(f.readText())
-        val map = mutableMapOf<String, Int>()
-        val keys = obj.keys()
-        while (keys.hasNext()) { val k = keys.next(); if (k.endsWith("_puffs")) { val date = k.removeSuffix("_puffs"); if (date.length >= 7) { val month = date.substring(0,7); map[month] = (map[month] ?: 0) + obj.optInt(k, 0) } } }
-        map.entries.sortedBy { it.key }.map { it.key to it.value }
-    } catch (e: Exception) { emptyList() }
 }

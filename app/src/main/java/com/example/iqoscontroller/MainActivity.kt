@@ -91,14 +91,15 @@ class MainActivity : AppCompatActivity() {
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                         .windowInsetsPadding(WindowInsets.navigationBars)
-                        .shadow(16.dp, RoundedCornerShape(28.dp), clip = false)
+                        .shadow(24.dp, RoundedCornerShape(28.dp), clip = false)
                         .clip(RoundedCornerShape(28.dp)),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp,
-                    shadowElevation = 0.dp
+                    color = Color(0xFF0F172E).copy(alpha = 0.92f),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
                 ) {
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = Color.Transparent,
                         tonalElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -107,14 +108,14 @@ class MainActivity : AppCompatActivity() {
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navController.navigate(dest.route) { popUpTo(navController.graph.startDestinationId) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                                icon = { Icon(imageVector = if (selected) dest.selectedIcon else dest.icon, contentDescription = dest.titleFa) },
-                                label = { Text(dest.titleFa, style = MaterialTheme.typography.labelSmall) },
+                                icon = { Icon(imageVector = if (selected) dest.selectedIcon else dest.icon, contentDescription = dest.titleFa, tint = if (selected) com.example.iqoscontroller.ui.theme.NeonCyan else Color.White.copy(alpha=0.55f)) },
+                                label = { Text(dest.titleFa, style = MaterialTheme.typography.labelSmall, color = if (selected) com.example.iqoscontroller.ui.theme.NeonCyan else Color.White.copy(alpha=0.55f)) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primary,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    selectedIconColor = com.example.iqoscontroller.ui.theme.NeonCyan,
+                                    selectedTextColor = com.example.iqoscontroller.ui.theme.NeonCyan,
+                                    indicatorColor = com.example.iqoscontroller.ui.theme.NeonCyan.copy(alpha=0.18f),
+                                    unselectedIconColor = Color.White.copy(alpha=0.55f),
+                                    unselectedTextColor = Color.White.copy(alpha=0.55f)
                                 )
                             )
                         }

@@ -1,53 +1,24 @@
 package com.example.iqoscontroller.ui.theme
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.*
 
-// Motion system — spring physics, natural easing, battery-friendly
-object AppMotion {
-    // Durations
-    const val Short = 180
-    const val Medium = 280
-    const val Long = 420
-    const val ExtraLong = 600
+// 6.2 Premium Motion 2026 — intentional, smooth, mid-range friendly
+object MotionTokens {
+    val EasingStandard = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+    val EasingEmphasized = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
+    val EasingDecelerate = CubicBezierEasing(0.0f, 0.0f, 0.0f, 1.0f)
 
-    // Easing — smooth, natural
-    val EaseOut = tween<Float>(durationMillis = Medium, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-    val EaseInOut = tween<Float>(durationMillis = Medium)
+    const val DurationShort = 150
+    const val DurationMedium = 240
+    const val DurationLong = 380
+    const val DurationEntrance = 420
 
-    // Springs — realistic, interruptible
-    fun <T> springGentle() = spring<T>(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
-        stiffness = Spring.StiffnessLow
-    )
-    fun <T> springSnappy() = spring<T>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMedium
-    )
-    fun <T> springSmooth() = spring<T>(
-        dampingRatio = 0.85f,
-        stiffness = Spring.StiffnessMediumLow
-    )
+    const val StaggerStep = 80
+    const val ChartDuration = 700
+    const val CounterDuration = 900
 
-    // Battery gauge spring
-    fun <T> batterySpring() = spring<T>(
-        dampingRatio = 0.75f,
-        stiffness = 120f
-    )
-
-    // Navigation transitions
-    fun navEnterSpring() = spring<Float>(dampingRatio = 0.88f, stiffness = 380f)
-    fun navExitTween() = tween<Float>(durationMillis = Short)
-
-    // Calendar month slide
-    fun calendarSpring() = spring<Float>(dampingRatio = 0.9f, stiffness = 350f)
-
-    // Toggle spring
-    fun toggleSpring() = spring<Float>(dampingRatio = 0.7f, stiffness = 500f)
-
-    // Press feedback
-    val PressDepth: Dp = 0.97.dp
+    val SpringGentle = spring<Float>(dampingRatio = 0.82f, stiffness = 320f)
+    val SpringBouncy = spring<Float>(dampingRatio = 0.72f, stiffness = 420f)
+    val TweenMedium = tween<Float>(durationMillis = DurationMedium, easing = EasingStandard)
+    val TweenLong = tween<Float>(durationMillis = DurationLong, easing = EasingEmphasized)
 }

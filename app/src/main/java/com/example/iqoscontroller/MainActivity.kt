@@ -94,13 +94,13 @@ class MainActivity : AppCompatActivity() {
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .shadow(24.dp, RoundedCornerShape(28.dp), clip = false)
                         .clip(RoundedCornerShape(28.dp)),
-                    color = Color(0xFF0F172E).copy(alpha = 0.92f),
-                    tonalElevation = 0.dp,
+                    color = Color.White,
+                    tonalElevation = 2.dp,
                     shadowElevation = 0.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                    border = androidx.compose.foundation.BorderStroke(1.dp, com.example.iqoscontroller.ui.theme.LightOutline.copy(alpha=0.9f))
                 ) {
                     NavigationBar(
-                        containerColor = Color.Transparent,
+                        containerColor = Color.White,
                         tonalElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -109,14 +109,14 @@ class MainActivity : AppCompatActivity() {
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navController.navigate(dest.route) { popUpTo(navController.graph.startDestinationId) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                                icon = { Icon(imageVector = if (selected) dest.selectedIcon else dest.icon, contentDescription = dest.titleFa, tint = if (selected) com.example.iqoscontroller.ui.theme.NeonCyan else Color.White.copy(alpha=0.55f)) },
-                                label = { Text(dest.titleFa, style = MaterialTheme.typography.labelSmall, color = if (selected) com.example.iqoscontroller.ui.theme.NeonCyan else Color.White.copy(alpha=0.55f)) },
+                                icon = { Icon(imageVector = if (selected) dest.selectedIcon else dest.icon, contentDescription = dest.titleFa, tint = if (selected) com.example.iqoscontroller.ui.theme.AccentSage else com.example.iqoscontroller.ui.theme.LightOnSurfaceVariant) },
+                                label = { Text(dest.titleFa, style = MaterialTheme.typography.labelSmall, color = if (selected) com.example.iqoscontroller.ui.theme.AccentSage else com.example.iqoscontroller.ui.theme.LightOnSurfaceVariant) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = com.example.iqoscontroller.ui.theme.NeonCyan,
-                                    selectedTextColor = com.example.iqoscontroller.ui.theme.NeonCyan,
-                                    indicatorColor = com.example.iqoscontroller.ui.theme.NeonCyan.copy(alpha=0.18f),
-                                    unselectedIconColor = Color.White.copy(alpha=0.55f),
-                                    unselectedTextColor = Color.White.copy(alpha=0.55f)
+                                    selectedIconColor = com.example.iqoscontroller.ui.theme.AccentSage,
+                                    selectedTextColor = com.example.iqoscontroller.ui.theme.AccentSage,
+                                    indicatorColor = com.example.iqoscontroller.ui.theme.AccentSageLight,
+                                    unselectedIconColor = com.example.iqoscontroller.ui.theme.LightOnSurfaceVariant,
+                                    unselectedTextColor = com.example.iqoscontroller.ui.theme.LightOnSurfaceVariant
                                 )
                             )
                         }

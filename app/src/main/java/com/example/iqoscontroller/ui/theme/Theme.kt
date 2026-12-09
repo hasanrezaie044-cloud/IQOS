@@ -11,22 +11,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-// 6.1 — Both schemes are dark premium to match approved v2 mockups (liquid glass / neon)
-// Keeps themeMode toggle functional but both map to dark premium for visual fidelity.
-
 private val LightColors = lightColorScheme(
-    primary = NeonCyan,
-    onPrimary = Midnight900,
-    primaryContainer = Midnight700,
-    onPrimaryContainer = Color.White,
-    secondary = NeonViolet,
+    primary = Midnight800,
+    onPrimary = Color.White,
+    primaryContainer = Indigo100,
+    onPrimaryContainer = Midnight900,
+    secondary = Graphite600,
     onSecondary = Color.White,
-    secondaryContainer = Midnight800,
-    onSecondaryContainer = Color.White,
-    tertiary = NeonBlue,
+    secondaryContainer = Stone200,
+    onSecondaryContainer = Graphite800,
+    tertiary = Indigo500,
     onTertiary = Color.White,
-    tertiaryContainer = Midnight800,
-    onTertiaryContainer = Color.White,
+    tertiaryContainer = Indigo50,
+    onTertiaryContainer = Midnight900,
     error = StatusError,
     onError = Color.White,
     errorContainer = StatusErrorLight,
@@ -37,32 +34,32 @@ private val LightColors = lightColorScheme(
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
-    surfaceDim = Midnight900,
-    surfaceBright = Midnight700,
-    surfaceContainer = LightSurface,
-    surfaceContainerHigh = LightSurfaceVariant,
-    surfaceContainerHighest = LightSurfaceElevated,
-    surfaceContainerLow = Midnight900,
-    surfaceContainerLowest = Midnight900,
+    surfaceDim = Stone300,
+    surfaceBright = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFFCFBF8),
+    surfaceContainerHighest = Stone200,
+    surfaceContainerLow = Color.White,
+    surfaceContainerLowest = Color.White,
     outline = LightOutline,
     outlineVariant = LightOutlineVariant,
-    scrim = Color(0xCC050A1F),
-    inverseSurface = Color.White,
-    inverseOnSurface = Midnight900,
-    inversePrimary = NeonCyan
+    scrim = Color(0x990C1117),
+    inverseSurface = Midnight900,
+    inverseOnSurface = Stone100,
+    inversePrimary = Indigo200
 )
 
 private val DarkColors = darkColorScheme(
-    primary = NeonCyan,
+    primary = Color(0xFFE8EEF8),
     onPrimary = Midnight900,
     primaryContainer = Midnight700,
     onPrimaryContainer = Indigo100,
-    secondary = NeonViolet,
-    onSecondary = Color.White,
+    secondary = Stone300,
+    onSecondary = Midnight900,
     secondaryContainer = Graphite700,
     onSecondaryContainer = Stone200,
-    tertiary = NeonBlue,
-    onTertiary = Color.White,
+    tertiary = Indigo300,
+    onTertiary = Midnight900,
     tertiaryContainer = Midnight800,
     onTertiaryContainer = Indigo100,
     error = Color(0xFFE8A090),
@@ -78,8 +75,8 @@ private val DarkColors = darkColorScheme(
     surfaceDim = Midnight900,
     surfaceBright = Graphite600,
     surfaceContainer = DarkSurface,
-    surfaceContainerHigh = DarkSurfaceVariant,
-    surfaceContainerHighest = DarkSurfaceElevated,
+    surfaceContainerHigh = Graphite700,
+    surfaceContainerHighest = Graphite600,
     surfaceContainerLow = Midnight900,
     surfaceContainerLowest = Midnight900,
     outline = DarkOutline,
@@ -102,11 +99,7 @@ fun IQOSTheme(
             if (darkTheme) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         }
         darkTheme -> DarkColors
-        else -> LightColors // 6.1: light also maps to dark premium per approved mockup
+        else -> LightColors
     }
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        content = content
-    )
+    MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
 }

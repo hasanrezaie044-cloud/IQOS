@@ -105,11 +105,11 @@ fun HomeScreen(viewModel: AppViewModel, onNavigateToSensors: () -> Unit, onNavig
                 }
                 SignalIndicator(rssi = snapshot.rssi)
             }
-            if (snapshot.firmwareVersion != null || snapshot.serialNumber != null) {
+            if (snapshot.firmwareRevision != null || snapshot.serialNumber != null) {
                 Spacer(Modifier.height(10.dp)); DividerPremium(); Spacer(Modifier.height(10.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column { Text("سریال", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(snapshot.serialNumber ?: "—", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) }
-                    Column(horizontalAlignment = Alignment.End) { Text("فریمور", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(snapshot.firmwareVersion ?: "—", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) }
+                    Column(horizontalAlignment = Alignment.End) { Text("فریمور", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(snapshot.firmwareRevision ?: snapshot.softwareRevision ?: "—", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface) }
                 }
             }
         }

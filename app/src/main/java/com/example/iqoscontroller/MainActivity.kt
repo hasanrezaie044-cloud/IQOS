@@ -37,6 +37,7 @@ import com.example.iqoscontroller.ui.screens.HistoryScreen
 import com.example.iqoscontroller.ui.screens.HomeScreen
 import com.example.iqoscontroller.ui.screens.SensorsScreen
 import com.example.iqoscontroller.ui.screens.SettingsScreen
+import com.example.iqoscontroller.ui.screens.StoreScreen
 import com.example.iqoscontroller.ui.theme.IQOSTheme
 
 class MainActivity : AppCompatActivity() {
@@ -131,6 +132,7 @@ class MainActivity : AppCompatActivity() {
                     composable(Destination.Home.route) { HomeScreen(viewModel, onNavigateToSensors = { navController.navigate(Destination.Sensors.route) }, onNavigateToHistory = { navController.navigate(Destination.History.route) }, onConnectClick = { requestPermissionsAndConnect() }, onDisconnectClick = { viewModel.disconnect() }) }
                     composable(Destination.Sensors.route) { SensorsScreen(viewModel = viewModel) }
                     composable(Destination.History.route) { HistoryScreen(viewModel = viewModel) }
+                    composable(Destination.Store.route) { StoreScreen() }
                     composable(Destination.Settings.route) { SettingsScreen(viewModel = viewModel, onNavigateToConnection = { navController.navigate("connection") }) }
                     composable("connection") { ConnectionScreen(viewModel = viewModel, onRequestPermissions = { requestPermissionsAndConnect() }, hasPermissions = hasBlePermissions()) }
                 }

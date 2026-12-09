@@ -33,14 +33,14 @@ fun WeeklyTrendChart(
     if (bars.isEmpty()) return
     val max = (bars.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
     Row(
-        modifier = modifier.fillMaxWidth().height(120.dp),
+        modifier = modifier.fillMaxWidth().height(110.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.Bottom
     ) {
         bars.forEach { bar ->
             val heightFraction = if (max == 0) 0f else bar.count.toFloat() / max
             Column(
-                modifier = Modifier.weight(1f).clickable { onBarClick(bar) }.padding(horizontal = 3.dp),
+                modifier = Modifier.weight(1f).clickable { onBarClick(bar) }.padding(horizontal = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom
             ) {
@@ -55,19 +55,20 @@ fun WeeklyTrendChart(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((16 + 72 * heightFraction).dp)
+                        .height((14 + 68 * heightFraction).dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            if (bar.isToday) Brush.verticalGradient(listOf(Indigo700, Indigo500))
-                            else Brush.verticalGradient(listOf(Color(0xFFE5DDD2), Color(0xFFD6D0C4)))
+                            if (bar.isToday) Brush.verticalGradient(listOf(Midnight700, Midnight500))
+                            else Brush.verticalGradient(listOf(Color(0xFFE8E0D0), Color(0xFFD8CDC0)))
                         )
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(5.dp))
                 Text(
                     text = bar.labelFa,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = if (bar.isToday) FontWeight.SemiBold else FontWeight.Normal),
-                    color = if (bar.isToday) Indigo800 else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = if (bar.isToday) FontWeight.Bold else FontWeight.Normal),
+                    color = if (bar.isToday) Midnight800 else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
                 )
             }
         }
@@ -81,14 +82,14 @@ fun MonthlyLineChart(
 ) {
     if (data.size < 2) return
     val max = (data.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
-    Canvas(modifier = modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)).padding(12.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)).padding(12.dp)) {
         val w = size.width
         val h = size.height
         if (data.isEmpty()) return@Canvas
         val stepX = w / (data.size - 1).coerceAtLeast(1)
         val path = Path()
         val points = data.mapIndexed { i, (_, v) ->
-            Offset(i * stepX, h - (v.toFloat() / max) * h * 0.85f - h*0.08f)
+            Offset(i * stepX, h - (v.toFloat() / max) * h * 0.85f - h*0.07f)
         }
         path.moveTo(points[0].x, points[0].y)
         for (i in 1 until points.size) {
@@ -97,10 +98,10 @@ fun MonthlyLineChart(
             val midX = (p0.x + p1.x)/2
             path.cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
         }
-        drawPath(path, brush = Brush.linearGradient(listOf(Indigo600, Indigo400)), style = Stroke(width = 3.dp.toPx()))
+        drawPath(path, brush = Brush.linearGradient(listOf(Midnight700, Indigo500)), style = Stroke(width = 2.5.dp.toPx()))
         points.forEach { pt ->
-            drawCircle(color = Color.White, radius = 6.dp.toPx(), center = pt)
-            drawCircle(brush = Brush.radialGradient(listOf(Indigo700, Indigo500)), radius = 4.dp.toPx(), center = pt)
+            drawCircle(color = Color.White, radius = 5.dp.toPx(), center = pt)
+            drawCircle(brush = Brush.radialGradient(listOf(Midnight700, Midnight500)), radius = 3.5.dp.toPx(), center = pt)
         }
     }
 }

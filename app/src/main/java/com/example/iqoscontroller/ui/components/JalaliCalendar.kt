@@ -28,20 +28,20 @@ fun JalaliCalendarView(initialDate: JalaliDate = JalaliDate.today(), selectedDat
     var currentMonth by remember { mutableStateOf(JalaliDate(initialDate.year, initialDate.month, 1)) }
     val today = remember { JalaliDate.today() }
     Column(
-        modifier = modifier.clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(22.dp)).padding(16.dp).animateContentSize()
+        modifier = modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(20.dp)).padding(14.dp).animateContentSize()
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { currentMonth = currentMonth.plusMonths(-1) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.ChevronRight, contentDescription = "ماه قبل", tint = MaterialTheme.colorScheme.onSurface) }
+            IconButton(onClick = { currentMonth = currentMonth.plusMonths(-1) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.ChevronRight, contentDescription = "ماه قبل") }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${currentMonth.monthName()} ${JalaliDate.toPersianDigits(currentMonth.year.toString())}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
+                Text("${currentMonth.monthName()} ${JalaliDate.toPersianDigits(currentMonth.year.toString())}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                 Text("${currentMonth.toGregorianCalendar().get(java.util.Calendar.YEAR)} میلادی", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
-            IconButton(onClick = { currentMonth = currentMonth.plusMonths(1) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.ChevronLeft, contentDescription = "ماه بعد", tint = MaterialTheme.colorScheme.onSurface) }
+            IconButton(onClick = { currentMonth = currentMonth.plusMonths(1) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.ChevronLeft, contentDescription = "ماه بعد") }
         }
         Spacer(Modifier.height(12.dp)); DividerPremium(); Spacer(Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             JalaliDate.PERSIAN_WEEKDAYS_SHORT.forEach { wd ->
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(wd, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(wd, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -62,17 +62,17 @@ fun JalaliCalendarView(initialDate: JalaliDate = JalaliDate.today(), selectedDat
                             val gregKey = cellDate.toGregorianDateKey()
                             val hasData = daysWithData.contains(gregKey)
                             Box(
-                                modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(13.dp))
+                                modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
                                     .background(when { isSelected -> Midnight800; isToday -> Midnight800.copy(alpha = 0.08f); else -> Color.Transparent })
-                                    .border(width = if (isToday && !isSelected) 1.5.dp else 0.dp, color = if (isToday && !isSelected) Midnight600 else Color.Transparent, shape = RoundedCornerShape(13.dp))
+                                    .border(width = if (isToday && !isSelected) 1.5.dp else 0.dp, color = if (isToday && !isSelected) Midnight600 else Color.Transparent, shape = RoundedCornerShape(12.dp))
                                     .clickable { onDateSelected(cellDate) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(JalaliDate.toPersianDigits(dayNum.toString()), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal, fontSize = 14.sp), color = when { isSelected -> Color.White; isToday -> Midnight800; else -> MaterialTheme.colorScheme.onSurface })
+                                    Text(JalaliDate.toPersianDigits(dayNum.toString()), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp), color = when { isSelected -> Color.White; isToday -> Midnight800; else -> MaterialTheme.colorScheme.onSurface })
                                     if (hasData) {
                                         Spacer(Modifier.height(2.dp))
-                                        Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (isSelected) Color.White.copy(alpha = 0.9f) else Midnight600))
+                                        Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) Color.White.copy(alpha = 0.9f) else Midnight600))
                                     }
                                 }
                             }

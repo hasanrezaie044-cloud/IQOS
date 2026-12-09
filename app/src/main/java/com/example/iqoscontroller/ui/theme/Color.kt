@@ -39,6 +39,7 @@ val Stone300 = Color(0xFFEDE8E0)
 val Stone400 = Color(0xFFD9D4CC)
 
 val AccentCopper = Color(0xFFB8926A)
+val AccentCopperLight = Color(0xFFD9B8A0)
 val AccentSage = Color(0xFF8FA99B)
 val AccentSageLight = Color(0xFFE8F0EA)
 val AccentClay = Color(0xFFC49A83)

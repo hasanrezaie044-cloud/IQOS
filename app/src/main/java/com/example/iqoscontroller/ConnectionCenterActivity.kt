@@ -29,7 +29,7 @@ class ConnectionCenterActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         cm = IqosConnectionManager.getInstance(this)
 
-        val root = ScrollView(this).apply { setBackgroundColor(ContextCompat.getColor(context, R.color.iqos_dark_bg)) }
+        val root = ScrollView(this).apply { setBackgroundColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.iqos_dark_bg)) }
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
         root.addView(container)
 
@@ -48,19 +48,19 @@ class ConnectionCenterActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(dp(14), dp(14))
             setBackgroundResource(R.drawable.shape_status_indicator)
             backgroundTintList = android.content.res.ColorStateList.valueOf(
-                ContextCompat.getColor(context, if (cm.isConnected()) R.color.status_connected else R.color.status_disconnected)
+                ContextCompat.getColor(this@ConnectionCenterActivity, if (cm.isConnected()) R.color.status_connected else R.color.status_disconnected)
             )
         }
-        val statusRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(dot); addView(TextView(context).apply { text = "  ${snap.state.displayNameFa} — ${snap.transport.displayName}"; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) }) }
+        val statusRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(dot); addView(TextView(this@ConnectionCenterActivity).apply { text = "  ${snap.state.displayNameFa} — ${snap.transport.displayName}"; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_primary)) }) }
         statusCard.addView(statusRow)
-        statusCard.addView(TextView(this).apply { text = "آدرس: ${snap.address ?: "—"} | مدل: ${snap.model.displayName}"; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); setPadding(0, dp(8), 0, 0) })
-        statusCard.addView(TextView(this).apply { text = "قدرت سیگنال: ${snap.signalQualityFa() ?: "نامشخص"} (RSSI: ${snap.rssi?.let { "$it dBm" } ?: "—"})"; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
+        statusCard.addView(TextView(this).apply { text = "آدرس: ${snap.address ?: "—"} | مدل: ${snap.model.displayName}"; textSize = 11f; setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_secondary)); setPadding(0, dp(8), 0, 0) })
+        statusCard.addView(TextView(this).apply { text = "قدرت سیگنال: ${snap.signalQualityFa() ?: "نامشخص"} (RSSI: ${snap.rssi?.let { "$it dBm" } ?: "—"})"; textSize = 11f; setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
         statusCard.addView(signalBar(snap.rssi))
-        statusCard.addView(TextView(this).apply { text = "پایداری: ${stabilityText(snap)}"; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); setPadding(0, dp(8), 0, 0) })
+        statusCard.addView(TextView(this).apply { text = "پایداری: ${stabilityText(snap)}"; textSize = 11f; setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_secondary)); setPadding(0, dp(8), 0, 0) })
         statusCard.addView(TextView(this).apply {
             val last = getSharedPreferences("iqos_app_settings", MODE_PRIVATE).getLong("last_sync_time", 0L)
             text = "آخرین اتصال: ${if (last==0L) "—" else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(last)) }"
-            textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); setPadding(0, dp(4), 0, 0)
+            textSize = 11f; setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_muted)); setPadding(0, dp(4), 0, 0)
         })
         container.addView(statusCard)
 
@@ -147,19 +147,19 @@ class ConnectionCenterActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun header(t: String, s: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(8), dp(4), dp(10))
-        addView(TextView(context).apply { text = t; textSize = 18f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) })
-        addView(TextView(context).apply { text = s; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
+        addView(TextView(this@ConnectionCenterActivity).apply { text = t; textSize = 18f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_primary)) })
+        addView(TextView(this@ConnectionCenterActivity).apply { text = s; textSize = 11f; setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_muted)); setPadding(0, dp(4), 0, 0) })
     }
     private fun makeCard(title: String, body: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.shape_card_stat); setPadding(dp(16), dp(14), dp(16), dp(14))
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); lp.topMargin = dp(10); layoutParams = lp
-        addView(TextView(context).apply { text = title; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) })
-        addView(TextView(context).apply { text = body; textSize = 11f; setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); setPadding(0, dp(6), 0, 0) })
+        addView(TextView(this@ConnectionCenterActivity).apply { text = title; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_primary)) })
+        addView(TextView(this@ConnectionCenterActivity).apply { text = body; textSize = 11f; setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_secondary)); setPadding(0, dp(6), 0, 0) })
     }
     private fun makeButton(label: String, outline: Boolean = false) = androidx.appcompat.widget.AppCompatButton(this).apply {
         text = label; textSize = 12f
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)); lp.topMargin = dp(12); layoutParams = lp
-        if (outline) { setBackgroundResource(R.drawable.shape_button_outline); setTextColor(ContextCompat.getColor(context, R.color.text_primary)) }
-        else { setBackgroundResource(R.drawable.shape_button_solid_teal); setTextColor(ContextCompat.getColor(context, R.color.iqos_dark_bg)) }
+        if (outline) { setBackgroundResource(R.drawable.shape_button_outline); setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.text_primary)) }
+        else { setBackgroundResource(R.drawable.shape_button_solid_teal); setTextColor(ContextCompat.getColor(this@ConnectionCenterActivity, R.color.iqos_dark_bg)) }
     }
 }

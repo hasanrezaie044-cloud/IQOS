@@ -102,7 +102,7 @@ fun HomeScreen(viewModel: AppViewModel, onNavigateToSensors: () -> Unit, onNavig
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MinimalCard(modifier = Modifier.weight(1f), onClick = onNavigateToHistory) {
                 Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(AccentSageLight), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Leaf, null, tint = AccentSage, modifier=Modifier.size(18.dp))
+                    Icon(Icons.Default.Spa, null, tint = AccentSage, modifier=Modifier.size(18.dp))
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("تجربه‌های من", style = MaterialTheme.typography.titleSmall.copy(fontWeight=FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)

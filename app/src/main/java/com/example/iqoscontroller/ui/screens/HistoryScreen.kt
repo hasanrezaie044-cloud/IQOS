@@ -34,7 +34,7 @@ fun HistoryScreen(viewModel: AppViewModel) {
             }
             Surface(shape=RoundedCornerShape(20.dp), color=Color.White, border=androidx.compose.foundation.BorderStroke(1.dp, LightOutline), tonalElevation=0.dp){
                 Row(modifier=Modifier.padding(horizontal=12.dp, vertical=8.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    Icon(androidx.compose.material.icons.Icons.Default.CalendarToday, null, tint=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.size(16.dp))
+                    Icon(androidx.compose.material.icons.Icons.Default.DateRange, null, tint=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.size(16.dp))
                     Text("۲۰۲۶", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.onSurface)
                     Text("▾", style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -34,7 +34,8 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
         }
 
         fun today(): JalaliDate {
-            val cal = Calendar.getInstance()
+            // Use Tehran timezone explicitly — previous used device default/UTC which caused 19 vs 18 off-by-one
+            val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Tehran"))
             return gregorianToJalali(
                 cal.get(Calendar.YEAR),
                 cal.get(Calendar.MONTH) + 1,

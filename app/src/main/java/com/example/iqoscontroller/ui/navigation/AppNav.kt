@@ -6,10 +6,10 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Destination(val route: String, val titleFa: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    object Home : Destination("home", "خانه", Icons.Outlined.SpaceDashboard, Icons.Filled.SpaceDashboard)
-    object Sensors : Destination("sensors", "دستگاه", Icons.Outlined.Tune, Icons.Filled.Tune)
-    object History : Destination("history", "تاریخچه", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth)
-    object Settings : Destination("settings", "تنظیمات", Icons.Outlined.Settings, Icons.Filled.Settings)
+    object Home : Destination("home", "خانه", Icons.Outlined.Home, Icons.Filled.Home)
+    object Stats : Destination("history", "آمار", Icons.Outlined.BarChart, Icons.Filled.BarChart)
+    object Device : Destination("sensors", "دستگاه", Icons.Outlined.Tune, Icons.Filled.Tune)
+    object Store : Destination("settings", "فروشگاه", Icons.Outlined.Storefront, Icons.Filled.Storefront)
 }
 
-val BottomDestinations = listOf(Destination.Home, Destination.Sensors, Destination.History, Destination.Settings)
+val BottomDestinations = listOf(Destination.Home, Destination.Stats, Destination.Device, Destination.Store)

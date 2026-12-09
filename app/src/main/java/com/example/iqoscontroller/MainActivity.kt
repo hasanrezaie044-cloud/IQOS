@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
 
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snackbarHost) },
             bottomBar = {
                 Surface(
@@ -121,7 +122,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         ) { padding ->
-            Box(modifier = Modifier.padding(padding)) {
+            Box(modifier = Modifier.padding(padding).padding(bottom = 12.dp)) {
                 NavHost(
                     navController = navController, startDestination = Destination.Home.route,
                     enterTransition = { if (animationsEnabled) fadeIn(tween(240)) + slideInHorizontally(tween(240)) { it / 18 } else EnterTransition.None },

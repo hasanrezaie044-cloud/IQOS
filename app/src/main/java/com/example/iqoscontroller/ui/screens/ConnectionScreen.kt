@@ -30,7 +30,7 @@ fun ConnectionScreen(viewModel: AppViewModel, onRequestPermissions: () -> Unit, 
     val animationsEnabled by viewModel.settings.animationsEnabledFlow.collectAsState()
     val isScanning = state == DeviceState.SCANNING || state == DeviceState.CONNECTING
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp).statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("اتصال", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraLight), color = MaterialTheme.colorScheme.onBackground)
             Text("مدیریت بلوتوث • وضعیت زنده و قدرت سیگنال", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

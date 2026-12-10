@@ -56,7 +56,7 @@ val StatusWarning = Color(0xFFC9A85A)
 val StatusError = Color(0xFFC06B5A)
 val StatusErrorLight = Color(0xFFF5E6E3)
 
-// 6.2 Minimal Light — warm cream (mockup #F9F6F1 / #FFFBF7)
+// 6.3 — refined minimal with deeper elevation, softer shadows
 val LightBackground = Color(0xFFF9F6F1)
 val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceVariant = Color(0xFFF2EEE7)
@@ -66,6 +66,7 @@ val LightOnSurface = Color(0xFF171B22)
 val LightOnSurfaceVariant = Color(0xFF6B7280)
 val LightOutline = Color(0xFFE9E2D6)
 val LightOutlineVariant = Color(0xFFF1EDE7)
+val LightCardShadow = Color(0x140F1B33)
 
 val DarkBackground = Color(0xFF070D1E)
 val DarkSurface = Color(0xFF111827)

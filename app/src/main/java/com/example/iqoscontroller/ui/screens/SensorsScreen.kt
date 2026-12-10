@@ -33,10 +33,11 @@ fun SensorsScreen(viewModel: AppViewModel) {
     LaunchedEffect(lastResult){ if(lastResult!=null){ delay(4000); viewModel.clearLastResult()}}
     LaunchedEffect(lastError){ if(lastError!=null){ delay(4000); viewModel.clearLastResult()}}
 
-    Column(modifier=Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)){
+    Column(modifier=Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp).statusBarsPadding(), verticalArrangement=Arrangement.spacedBy(14.dp)){
         Column{
-            Text("کنترل دستگاه", style=MaterialTheme.typography.headlineSmall.copy(fontWeight=FontWeight.Bold, fontSize=20.sp), color=MaterialTheme.colorScheme.onBackground)
-            Text("وضعیت دستگاه", style=MaterialTheme.typography.labelSmall.copy(fontSize=11.sp), color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("کنترل دستگاه", style=MaterialTheme.typography.headlineSmall.copy(fontWeight=FontWeight.Bold, fontSize=21.sp), color=MaterialTheme.colorScheme.onBackground)
+            Spacer(Modifier.height(2.dp))
+            Text("مدیریت هوشمند — حرارت، لرزش و نور", style=MaterialTheme.typography.labelSmall.copy(fontSize=11.sp), color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         if(lastResult!=null || lastError!=null){

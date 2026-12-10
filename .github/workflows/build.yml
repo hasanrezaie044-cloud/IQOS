@@ -5,6 +5,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  checks: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,37 +25,171 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK (optional)
         uses: android-actions/setup-android@v3
+        continue-on-error: true
 
-      # The Gradle wrapper JAR is not committed in this repository, so Gradle is provided by
-      # this action and invoked directly instead of through ./gradlew. Running
-      # "gradle wrapper" once locally (or opening the project in Android Studio) will create
-      # gradle/wrapper/gradle-wrapper.jar if you prefer the wrapper.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.5'
+          gradle-version: '8.13'
+          cache-disabled: true
 
-      - name: Run protocol unit tests
-        run: gradle --no-daemon testDebugUnitTest
+      - name: Restore release keystore from secrets (if available)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
+            echo "Keystore restored from secrets"
+            echo "KEYSTORE_PATH=/tmp/release.keystore" >> $GITHUB_ENV
+          else
+            echo "No KEYSTORE_BASE64 secret — using committed debug keystore for release (fallback)"
+            echo "KEYSTORE_PATH=" >> $GITHUB_ENV
+          fi
+          echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+          echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> $GITHUB_ENV
+          echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> $GITHUB_ENV
+
+      - name: Verify signing secrets presence (fail clearly if release needs them and they are missing)
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ] && [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "::error::CRITICAL: Building on main without KEYSTORE_BASE64 — release APK would be signed with debug key! This MUST NOT be published as production. Add the 4 secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS) to repository secrets. Failing build to prevent accidental debug-signed production release."
+            exit 1
+          fi
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "::warning::No KEYSTORE_BASE64 — release APK will be signed with debug key (fallback for PR verification only — NOT for Cafe Bazaar publication)."
+          fi
+          ls -lh keystore/ || true
+          if [ -f "/tmp/release.keystore" ]; then ls -lh /tmp/release.keystore; else echo "no /tmp/release.keystore (using fallback debug keystore)"; fi
+
+      - name: Run protocol unit tests (with log capture)
+        run: |
+          set +e
+          gradle --no-daemon testDebugUnitTest > /tmp/test_output.log 2>&1
+          EC=$?
+          cat /tmp/test_output.log
+          echo "Exit code: $EC"
+          find app/build -name "*.xml" -o -name "*.txt" 2>/dev/null | head -n 20 | xargs ls -lh 2>/dev/null || true
+          find app -name "TEST-*.xml" 2>/dev/null | xargs cat 2>&1 | head -n 800 || true
+          exit $EC
+
+      - name: Post test log to summary (on failure)
+        if: failure()
+        run: |
+          echo "### ❌ testDebugUnitTest failed" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          tail -n 300 /tmp/test_output.log >> $GITHUB_STEP_SUMMARY || echo "no log" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "::error::testDebugUnitTest failed — see summary for details"
+          tail -n 100 /tmp/test_output.log | sed 's/^/::error::/' || true
+
+      - name: Post test log to PR (on failure)
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('/tmp/test_output.log', 'utf8'); } catch(e) { log = 'no log file'; }
+            if (log.length > 50000) log = log.slice(0, 50000) + '\n... truncated';
+            const body = '### ❌ testDebugUnitTest failed\n\n```\n' + log + '\n```';
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body
+              });
+            } catch(e) { console.log('comment failed', e); }
+
+      - name: Upload test log (for diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: /tmp/test_output.log
 
       - name: Build debug APK
+        if: success()
         run: gradle --no-daemon assembleDebug
 
       - name: Build release APK
-        run: gradle --no-daemon assembleRelease
+        if: success()
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set +e
+          gradle --no-daemon assembleRelease > /tmp/release_build.log 2>&1
+          EC=$?
+          cat /tmp/release_build.log
+          if [ $EC -ne 0 ]; then
+            echo "### ❌ assembleRelease failed" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 300 /tmp/release_build.log >> $GITHUB_STEP_SUMMARY || echo "no log" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 100 /tmp/release_build.log | sed 's/^/::error::/' || true
+            echo "::error::assembleRelease failed — see summary"
+          fi
+          exit $EC
+
+      - name: Post release log to PR (on failure)
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('/tmp/release_build.log', 'utf8'); } catch(e) { log = 'no release log'; }
+            if (log.length > 50000) log = log.slice(0, 50000) + '\n... truncated';
+            const body = '### ❌ assembleRelease failed\n\n```\n' + log + '\n```';
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body
+              });
+            } catch(e) { console.log('comment failed', e); }
+
+      - name: Upload release build log (for diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: /tmp/release_build.log
+
+      - name: Verify APK version and package
+        if: success()
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then echo "Release APK not found!"; ls -R app/build/outputs; exit 1; fi
+          ls -lh $APK
+          echo "Checking package, versionName, versionCode via aapt"
+          BT=$(ls $ANDROID_HOME/build-tools/ | sort -V | tail -n1)
+          echo "Using build-tools $BT"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep -E "package:|versionName|versionCode" || true
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "package: name='com.example.iqoscontroller'"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionName='6.3.1'"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionCode='20'"
+          echo "✅ Verified: com.example.iqoscontroller 6.3.1 (20)"
+          $ANDROID_HOME/build-tools/$BT/apksigner verify --print-certs $APK | head -n 20 || true
 
       - name: Upload debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Upload release APK
+      - name: Upload release APK (6.3.1)
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
+          name: IQOS-Controller-6.3.1-release
           path: app/build/outputs/apk/release/*.apk
 
       - name: Upload test report

@@ -1,5 +1,6 @@
 package com.example.iqoscontroller.ui.theme
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -11,18 +12,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-private val LightColors = lightColorScheme(
-    primary = Midnight800,
+private fun accentColorFromPrefs(context: Context): Color {
+    val prefs = context.getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE)
+    val v = prefs.getString("accent_color", "blue") ?: "blue"
+    val hex = when (v) {
+        "indigo" -> "#6366F1"
+        "blue" -> "#3B82F6"
+        "teal" -> "#06B6D4"
+        "electric" -> "#38BDF8"
+        else -> "#3B82F6"
+    }
+    return try { Color(android.graphics.Color.parseColor(hex)) } catch (_: Exception) { Color(0xFF3B82F6) }
+}
+
+private fun lightColorsWithAccent(accent: Color) = lightColorScheme(
+    primary = accent,
     onPrimary = Color.White,
-    primaryContainer = Indigo100,
+    primaryContainer = accent.copy(alpha = 0.15f),
     onPrimaryContainer = Midnight900,
-    secondary = Graphite600,
+    secondary = accent.copy(alpha = 0.85f),
     onSecondary = Color.White,
     secondaryContainer = Stone200,
     onSecondaryContainer = Graphite800,
-    tertiary = Indigo500,
+    tertiary = accent,
     onTertiary = Color.White,
-    tertiaryContainer = Indigo50,
+    tertiaryContainer = accent.copy(alpha = 0.12f),
     onTertiaryContainer = Midnight900,
     error = StatusError,
     onError = Color.White,
@@ -46,22 +60,22 @@ private val LightColors = lightColorScheme(
     scrim = Color(0x990C1117),
     inverseSurface = Midnight900,
     inverseOnSurface = Stone100,
-    inversePrimary = Indigo200
+    inversePrimary = accent
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFE8EEF8),
-    onPrimary = Midnight900,
+private fun darkColorsWithAccent(accent: Color) = darkColorScheme(
+    primary = accent,
+    onPrimary = Color.White,
     primaryContainer = Midnight700,
-    onPrimaryContainer = Indigo100,
-    secondary = Stone300,
+    onPrimaryContainer = accent.copy(alpha = 0.2f),
+    secondary = accent.copy(alpha = 0.9f),
     onSecondary = Midnight900,
     secondaryContainer = Graphite700,
     onSecondaryContainer = Stone200,
-    tertiary = Indigo300,
+    tertiary = accent.copy(alpha = 0.85f),
     onTertiary = Midnight900,
     tertiaryContainer = Midnight800,
-    onTertiaryContainer = Indigo100,
+    onTertiaryContainer = accent.copy(alpha = 0.15f),
     error = Color(0xFFE8A090),
     onError = Color(0xFF3D1208),
     errorContainer = Color(0xFF4A1A10),
@@ -84,22 +98,24 @@ private val DarkColors = darkColorScheme(
     scrim = Color(0x99000000),
     inverseSurface = Stone200,
     inverseOnSurface = Midnight900,
-    inversePrimary = Midnight800
+    inversePrimary = accent
 )
 
 @Composable
 fun IQOSTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accentColor: Color? = null,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val ctx = LocalContext.current
+    val accent = accentColor ?: accentColorFromPrefs(ctx)
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val ctx = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         }
-        darkTheme -> DarkColors
-        else -> LightColors
+        darkTheme -> darkColorsWithAccent(accent)
+        else -> lightColorsWithAccent(accent)
     }
     MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
 }

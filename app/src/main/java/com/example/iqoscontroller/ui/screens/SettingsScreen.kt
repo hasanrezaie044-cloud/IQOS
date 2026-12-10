@@ -35,6 +35,7 @@ fun SettingsScreen(viewModel: AppViewModel, onNavigateToConnection: () -> Unit) 
     val ctx = LocalContext.current
     val settings = viewModel.settings
     val animationsEnabled by settings.animationsEnabledFlow.collectAsState()
+    val currentAccent by settings.accentFlow.collectAsState()
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showAboutDeviceDialog by remember { mutableStateOf(false) }
 
@@ -134,25 +135,28 @@ fun SettingsScreen(viewModel: AppViewModel, onNavigateToConnection: () -> Unit) 
                     SettingsManager.Accent.ELECTRIC to Color(0xFF38BDF8)
                 )
                 accents.forEach { (acc, col) ->
-                    val sel = settings.accent == acc
+                    val sel = currentAccent == acc
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(42.dp)
                             .clip(CircleShape)
                             .background(col)
                             .clickable {
                                 settings.accent = acc
-                                Toast.makeText(ctx, "رنگ تأکیدی: ${acc.labelFa}", Toast.LENGTH_SHORT).show()
-                            }
-                            .then(if (sel) Modifier.background(Color.Transparent) else Modifier),
+                                Toast.makeText(ctx, "رنگ تأکیدی: ${acc.labelFa} فعال شد", Toast.LENGTH_SHORT).show()
+                            },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (sel) Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Check, null, tint = Midnight800, modifier = Modifier.size(10.dp))
-                        }
+                        if (sel) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "انتخاب فعلی: ${currentAccent.labelFa} — بلافاصله روی تم اعمال می‌شود",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
         MinimalCard(onClick = onNavigateToConnection) {
@@ -318,7 +322,7 @@ fun SettingsScreen(viewModel: AppViewModel, onNavigateToConnection: () -> Unit) 
             Column {
                 Text("درباره برنامه", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(6.dp))
-                Text("نسخه 6.3.0 (بیلد 19) — داشبورد پریمیوم، immersive، Vazirmatn", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("نسخه 6.3.1 (بیلد 20) — رنگ‌های فعال، داشبورد با انیمیشن ایکاس، Vazirmatn", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 Text("شناسه: com.example.iqoscontroller", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, color = LightOnSurfaceVariant), color = LightOnSurfaceVariant)
                 Spacer(Modifier.height(2.dp))

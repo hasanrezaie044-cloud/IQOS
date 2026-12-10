@@ -15,6 +15,8 @@ class SettingsManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("iqos_app_settings", Context.MODE_PRIVATE)
     private val _animationsEnabled = MutableStateFlow(prefs.getBoolean("animations_enabled", true))
     val animationsEnabledFlow = _animationsEnabled.asStateFlow()
+    private val _accentFlow = MutableStateFlow(Accent.values().find { it.value == prefs.getString("accent_color", "blue") } ?: Accent.BLUE)
+    val accentFlow = _accentFlow.asStateFlow()
 
     enum class ThemeMode(val value: String, val labelFa: String) {
         SYSTEM("system", "سیستم"),
@@ -34,8 +36,11 @@ class SettingsManager(context: Context) {
         set(v) { prefs.edit().putString("theme_mode", v.value).apply(); applyTheme() }
 
     var accent: Accent
-        get() = Accent.values().find { it.value == prefs.getString("accent_color", "blue") } ?: Accent.BLUE
-        set(v) { prefs.edit().putString("accent_color", v.value).apply() }
+        get() = _accentFlow.value
+        set(v) {
+            prefs.edit().putString("accent_color", v.value).apply()
+            _accentFlow.value = v
+        }
 
     var animationsEnabled: Boolean
         get() = _animationsEnabled.value

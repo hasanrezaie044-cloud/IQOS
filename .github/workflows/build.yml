@@ -173,9 +173,9 @@ jobs:
           echo "Using build-tools $BT"
           $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep -E "package:|versionName|versionCode" || true
           $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "package: name='com.example.iqoscontroller'"
-          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionName='6.3.0'"
-          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionCode='19'"
-          echo "✅ Verified: com.example.iqoscontroller 6.3.0 (19)"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionName='6.3.1'"
+          $ANDROID_HOME/build-tools/$BT/aapt dump badging $APK | grep "versionCode='20'"
+          echo "✅ Verified: com.example.iqoscontroller 6.3.1 (20)"
           $ANDROID_HOME/build-tools/$BT/apksigner verify --print-certs $APK | head -n 20 || true
 
       - name: Upload debug APK
@@ -185,11 +185,11 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Upload release APK (6.3.0)
+      - name: Upload release APK (6.3.1)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: IQOS-Controller-6.3.0-release
+          name: IQOS-Controller-6.3.1-release
           path: app/build/outputs/apk/release/*.apk
 
       - name: Upload test report

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.iqoscontroller.DeviceState
 import com.example.iqoscontroller.jalali.JalaliDate
+import com.example.iqoscontroller.ui.components.DeviceHeroIllustration
 import com.example.iqoscontroller.ui.components.MinimalCard
 import com.example.iqoscontroller.ui.components.MinimalHeroBatteryRing
 import com.example.iqoscontroller.ui.theme.*
@@ -58,15 +59,12 @@ fun HomeScreen(viewModel: AppViewModel, onNavigateToSensors: () -> Unit, onNavig
             )
         }
 
-        Text("میانبرهای سریع", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurface)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickActionCard(title = "کنترل دستگاه", subtitle = "تنظیمات حرارت و لرزش", icon = Icons.Default.Tune, containerColor = AccentSageLight, iconTint = AccentSage, modifier = Modifier.weight(1f), onClick = onNavigateToSensors)
-            QuickActionCard(title = "آمار مصرف", subtitle = "نمودار و روند هفتگی", icon = Icons.Default.BarChart, containerColor = Color(0xFFE9E2D6).copy(alpha = 0.65f), iconTint = Midnight800, modifier = Modifier.weight(1f), onClick = onNavigateToHistory)
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickActionCard(title = "اتصال", subtitle = if (isConnected) "متصل • ${snapshot.signalQualityFa() ?: "—"}" else "جستجو و اتصال بلوتوث", icon = Icons.Default.Bluetooth, containerColor = Color.White, iconTint = if (isConnected) StatusSuccess else Midnight800, modifier = Modifier.weight(1f), onClick = onConnectClick)
-            QuickActionCard(title = "پشتیبان", subtitle = "ذخیره و بازیابی داده", icon = Icons.Default.Backup, containerColor = Color(0xFFF2EEE7), iconTint = Graphite600, modifier = Modifier.weight(1f), onClick = onNavigateToHistory)
-        }
+        // IQOS animation — premium device illustration (replaces quick shortcuts per user request)
+        IqosAnimatedShowcase(
+            batteryPercent = snapshot.displayPercent(),
+            isConnected = isConnected,
+            animationsEnabled = animationsEnabled
+        )
 
         if (!isConnected) {
             Button(
@@ -268,6 +266,28 @@ private fun QuickActionCard(title: String, subtitle: String, icon: androidx.comp
                 Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun IqosAnimatedShowcase(batteryPercent: Int?, isConnected: Boolean, animationsEnabled: Boolean) {
+    var holderExtracted by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DeviceHeroIllustration(
+            batteryPercent = batteryPercent,
+            isConnected = isConnected,
+            isHolderExtracted = holderExtracted,
+            onHolderClick = { holderExtracted = !holderExtracted },
+            animationsEnabled = animationsEnabled,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            "لمس کنید تا هولدر را ببینید — انیمیشن نرم و پریمیوم",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
     }
 }
 

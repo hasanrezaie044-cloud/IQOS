@@ -63,7 +63,7 @@ fun StoreScreen() {
                 ) { Text("اطلاع از زمان انتشار", fontWeight = FontWeight.Bold) }
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
                     Text(
-                        "نسخه 6.3.0 — آماده‌سازی فروشگاه",
+                        "نسخه 6.3.1 — آماده‌سازی فروشگاه",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

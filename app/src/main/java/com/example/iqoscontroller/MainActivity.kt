@@ -75,8 +75,10 @@ class MainActivity : AppCompatActivity() {
         if (appPrefs.getBoolean("background_sync_enabled", false)) { try { IqosBackgroundService.start(this) } catch (_: Exception) {} }
 
         setContent {
+            val accent by viewModel.settings.accentFlow.collectAsState()
+            val accentColor = try { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(accent.colorHex)) } catch (_: Exception) { androidx.compose.ui.graphics.Color(0xFF3B82F6) }
             androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                IQOSTheme(darkTheme = isDarkTheme(appPrefs)) { MainScaffold() }
+                IQOSTheme(darkTheme = isDarkTheme(appPrefs), accentColor = accentColor) { MainScaffold() }
             }
         }
     }
